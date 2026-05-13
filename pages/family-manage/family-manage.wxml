@@ -1,1 +1,63 @@
-﻿<view class="page">家庭管理</view>
+<view class="page">
+  <view class="section">
+    <view class="row">
+      <text class="row-label">家庭名称</text>
+      <text class="row-value">{{familyName}}</text>
+      <text class="row-action" bindtap="editName" wx:if="{{isCreator}}">编辑</text>
+    </view>
+  </view>
+
+  <view class="section">
+    <text class="section-title">成员（{{members.length}}）</text>
+    <view class="member-row" wx:for="{{members}}" wx:key="openid">
+      <image class="mem-avatar" src="{{item.avatarUrl}}" mode="aspectFill" wx:if="{{item.avatarUrl}}"></image>
+      <view class="mem-avatar-placeholder" wx:else></view>
+      <text class="mem-name">{{item.nickName}}</text>
+      <text class="mem-tag" wx:if="{{item.openid === creatorOpenid}}">我·创建者</text>
+    </view>
+  </view>
+
+  <view class="section">
+    <button class="btn-invite" open-type="share">+ 邀请室友</button>
+  </view>
+
+  <!-- 非创建者 -->
+  <view class="section" wx:if="{{!isCreator}}">
+    <view class="danger-action" bindtap="confirmLeave">退出家庭</view>
+  </view>
+
+  <!-- 创建者 -->
+  <view class="section" wx:if="{{isCreator}}">
+    <view class="danger-action" bindtap="confirmDissolve">解散家庭</view>
+  </view>
+
+  <!-- 编辑名称弹窗 -->
+  <bottom-sheet show="{{nameEditVisible}}" title="修改家庭名称" bind:close="hideNameEdit">
+    <view class="edit-form">
+      <input class="name-input" placeholder="输入新名称" value="{{newName}}" bindinput="onNewNameInput" maxlength="20"/>
+      <button class="btn btn--primary btn--sm" bindtap="saveName">保存</button>
+    </view>
+  </bottom-sheet>
+
+  <!-- 解散确认弹窗 -->
+  <bottom-sheet show="{{dissolveConfirmVisible}}" title="解散家庭？" bind:close="hideDissolveConfirm">
+    <view class="confirm-body">
+      <text class="confirm-text">所有账单、结账记录、分类将永久删除，无法恢复。所有成员将被移出家庭。</text>
+      <view class="confirm-btns">
+        <button class="btn btn--cancel" bindtap="hideDissolveConfirm">取消</button>
+        <button class="btn btn--danger" bindtap="dissolveFamily">确认解散</button>
+      </view>
+    </view>
+  </bottom-sheet>
+
+  <!-- 退出确认弹窗 -->
+  <bottom-sheet show="{{leaveConfirmVisible}}" title="退出家庭？" bind:close="hideLeaveConfirm">
+    <view class="confirm-body">
+      <text class="confirm-text">退出后你将无法查看该家庭的账单和记录。</text>
+      <view class="confirm-btns">
+        <button class="btn btn--cancel" bindtap="hideLeaveConfirm">取消</button>
+        <button class="btn btn--danger" bindtap="leaveFamily">确认退出</button>
+      </view>
+    </view>
+  </bottom-sheet>
+</view>

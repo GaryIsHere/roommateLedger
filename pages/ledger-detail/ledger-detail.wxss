@@ -1,1 +1,27 @@
-﻿.page { padding: var(--spacing-page); }
+.page { min-height: 100vh; background: var(--color-bg); padding: var(--spacing-page); }
+.empty { text-align: center; color: var(--color-muted); font-size: var(--font-body); padding: 100rpx 0; }
+
+.card { background: #FFF; border-radius: var(--radius); padding: var(--spacing-card); margin-bottom: 16rpx; }
+.card-top { display: flex; align-items: center; gap: 12rpx; margin-bottom: 12rpx; }
+.card-tag { font-size: var(--font-sm); font-weight: var(--font-weight-medium); padding: 4rpx 12rpx; border-radius: 6rpx; background: #EEF2FF; color: var(--color-primary); }
+.settle-tag { background: #FEF3C7; color: #92400E; }
+.card-time { font-size: var(--font-sm); color: var(--color-muted); }
+.card-menu { margin-left: auto; font-size: 24rpx; color: var(--color-muted); padding: 4rpx 12rpx; }
+
+.card-body { margin-bottom: 8rpx; }
+.card-amount { font-size: var(--font-title); font-weight: var(--font-weight-bold); }
+.text-expense { color: var(--color-expense); }
+.text-income { color: var(--color-income); }
+.card-recorder { font-size: var(--font-sm); color: var(--color-muted); display: block; margin-top: 4rpx; }
+
+.card-bottom { }
+.card-parts { display: block; font-size: var(--font-sm); color: var(--color-muted); }
+
+.transfer-line { display: block; font-size: var(--font-body); padding: 4rpx 0; }
+
+.load-more { text-align: center; padding: 24rpx 0; color: var(--color-primary); font-size: var(--font-sm); }
+.load-end { text-align: center; padding: 24rpx 0; color: var(--color-muted); font-size: var(--font-sm); }
+
+.menu-actions { }
+.menu-action { padding: 28rpx 0; font-size: var(--font-body); text-align: center; border-bottom: 1rpx solid var(--color-border); }
+.menu-action--danger { color: var(--color-expense); }

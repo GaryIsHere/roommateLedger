@@ -1,1 +1,55 @@
-﻿<view class="page">账单详情</view>
+<view class="page" wx:if="{{bill}}">
+  <view class="header">
+    <text class="bill-category">{{bill.categoryName}}</text>
+    <text class="bill-amount {{bill.type === 'expense' ? 'text-expense' : 'text-income'}}">
+      {{bill.type === 'expense' ? '-' : '+'}}{{amountDisplay}}
+    </text>
+  </view>
+
+  <view class="info-section">
+    <view class="info-row">
+      <text class="info-label">类型</text>
+      <text class="info-value">{{bill.type === 'expense' ? '支出' : '入账'}}</text>
+    </view>
+    <view class="info-row">
+      <text class="info-label">币种</text>
+      <text class="info-value">{{bill.currency}}</text>
+    </view>
+    <view class="info-row">
+      <text class="info-label">时间</text>
+      <text class="info-value">{{timeStr}}</text>
+    </view>
+    <view class="info-row">
+      <text class="info-label">记账人</text>
+      <text class="info-value">{{bill.recorderNickName}}</text>
+    </view>
+    <view class="info-row" wx:if="{{bill.note}}">
+      <text class="info-label">备注</text>
+      <text class="info-value">{{bill.note}}</text>
+    </view>
+  </view>
+
+  <view class="info-section">
+    <text class="section-title">分担明细</text>
+    <view class="info-row" wx:for="{{bill.participants}}" wx:key="openid">
+      <text class="info-value">{{item.nickName}}</text>
+      <text class="info-value">{{item.shareDisplay}}<text wx:if="{{item._hasRemainder}}" class="remainder">（含尾差）</text></text>
+    </view>
+  </view>
+
+  <view class="actions" wx:if="{{canEdit}}">
+    <button class="btn btn--outline" bindtap="editBill">编辑</button>
+    <button class="btn btn--danger" bindtap="confirmDelete">删除</button>
+  </view>
+
+  <!-- 删除确认 -->
+  <bottom-sheet show="{{deleteVisible}}" title="确认删除？" bind:close="hideDelete">
+    <view class="confirm-body">
+      <text class="confirm-text">删除后无法恢复</text>
+      <view class="confirm-btns">
+        <button class="btn btn--cancel" bindtap="hideDelete">取消</button>
+        <button class="btn btn--danger" bindtap="deleteBill">确认删除</button>
+      </view>
+    </view>
+  </bottom-sheet>
+</view>

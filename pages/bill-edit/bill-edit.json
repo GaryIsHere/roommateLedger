@@ -1,4 +1,6 @@
-﻿{
-  "usingComponents": {},
+{
+  "usingComponents": {
+    "number-keyboard": "../../components/number-keyboard/number-keyboard"
+  },
   "navigationBarTitleText": "编辑账单"
 }

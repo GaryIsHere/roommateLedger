@@ -1,0 +1,38 @@
+.sheet {
+  position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+  z-index: 1000;
+  visibility: hidden;
+}
+.sheet--visible { visibility: visible; }
+
+.sheet__overlay {
+  position: absolute; top: 0; left: 0; right: 0; bottom: 0;
+  background: rgba(0, 0, 0, 0.4);
+  opacity: 0;
+  transition: opacity 250ms ease-out;
+}
+.sheet--visible .sheet__overlay { opacity: 1; }
+
+.sheet__container {
+  position: absolute; left: 0; right: 0; bottom: 0;
+  background: #FFFFFF;
+  border-radius: 24rpx 24rpx 0 0;
+  max-height: 70vh;
+  transform: translateY(100%);
+  transition: transform 250ms ease-out;
+  display: flex; flex-direction: column;
+}
+.sheet--visible .sheet__container { transform: translateY(0); }
+
+.sheet__header {
+  padding: 32rpx 32rpx 16rpx;
+  text-align: center;
+}
+.sheet__title { font-size: var(--font-title); font-weight: var(--font-weight-medium); }
+
+.sheet__body { flex: 1; padding: 0 32rpx 32rpx; overflow-y: auto; }
+
+.sheet__safe {
+  height: constant(safe-area-inset-bottom);
+  height: env(safe-area-inset-bottom);
+}

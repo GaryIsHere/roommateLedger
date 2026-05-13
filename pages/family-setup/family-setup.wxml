@@ -1,1 +1,23 @@
-﻿<view class="page">创建/加入家庭</view>
+<view class="page">
+  <text class="page-title">欢迎！先把家安好</text>
+
+  <block wx:if="{{!showCreate}}">
+    <view class="actions">
+      <button class="btn btn--primary" bindtap="showCreateForm">+ 创建一个家庭</button>
+      <button class="btn btn--secondary">扫码 / 链接加入</button>
+      <text class="hint-text">让室友分享邀请卡片给你，点击即可加入</text>
+    </view>
+  </block>
+
+  <block wx:if="{{showCreate}}">
+    <view class="create-form">
+      <view class="input-group">
+        <text class="input-label">家庭名称</text>
+        <input class="name-input" placeholder="我们的小窝" value="{{name}}" bindinput="onNameInput" maxlength="20" focus="{{showCreate}}"/>
+        <text class="char-count">{{name.length}}/20</text>
+      </view>
+      <button class="btn btn--primary" bindtap="create" loading="{{creating}}" disabled="{{name.length === 0 || creating}}">确认创建</button>
+      <text class="link" bindtap="cancelCreate">取消</text>
+    </view>
+  </block>
+</view>

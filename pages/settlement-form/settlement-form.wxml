@@ -1,1 +1,39 @@
-﻿<view class="page">结账表单</view>
+<view class="page">
+  <view class="header-info">
+    <text class="form-title">结清 {{periodLabel}}</text>
+    <text class="form-sub">币种：{{currency}} {{currencySymbol}}</text>
+  </view>
+
+  <view class="section">
+    <text class="section-label">转账记录</text>
+    <view class="transfer-item" wx:for="{{transfers}}" wx:key="index">
+      <view class="transfer-row">
+        <view class="picker" bindtap="pickFrom" data-idx="{{index}}">{{item.fromNickName || '付款人 ▾'}}</view>
+        <text class="transfer-arrow">→</text>
+        <view class="picker" bindtap="pickTo" data-idx="{{index}}">{{item.toNickName || '收款人 ▾'}}</view>
+        <view class="del-icon" bindtap="removeTransfer" data-idx="{{index}}">✕</view>
+      </view>
+      <view class="transfer-amount-row">
+        <text class="currency-sm">{{currencySymbol}}</text>
+        <input class="amount-input" placeholder="0.00" value="{{item.amountDisplay}}" bindinput="onAmountInput" data-idx="{{index}}"/>
+      </view>
+    </view>
+    <view class="add-transfer" bindtap="addTransfer">+ 添加一条转账</view>
+  </view>
+
+  <view class="form-row">
+    <text class="form-label">备注</text>
+    <input class="note-input" placeholder="选填" value="{{note}}" bindinput="onNoteInput"/>
+  </view>
+
+  <button class="btn-submit" bindtap="submit" loading="{{submitting}}" disabled="{{!canSubmit}}">记好了</button>
+
+  <!-- 成员选择器 -->
+  <bottom-sheet show="{{pickerVisible}}" title="{{pickerTitle}}" bind:close="hidePicker">
+    <view class="sheet-list">
+      <view class="sheet-item" wx:for="{{pickerMembers}}" wx:key="openid" bindtap="onPickerSelect" data-openid="{{item.openid}}" data-nick="{{item.nickName}}">
+        <text>{{item.nickName}}</text>
+      </view>
+    </view>
+  </bottom-sheet>
+</view>

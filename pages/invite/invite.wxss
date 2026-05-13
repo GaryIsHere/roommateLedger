@@ -1,1 +1,18 @@
-﻿.page { padding: var(--spacing-page); }
+.page { padding: 80rpx var(--spacing-page) var(--spacing-page); min-height: 100vh; }
+.family-info { text-align: center; margin-bottom: 60rpx; }
+.family-name { font-size: var(--font-title); font-weight: var(--font-weight-medium); display: block; margin-bottom: 16rpx; }
+.member-count { color: var(--color-muted); font-size: var(--font-sm); margin-bottom: 24rpx; }
+.member-list { display: flex; flex-wrap: wrap; justify-content: center; gap: 24rpx; }
+.member-item { display: flex; flex-direction: column; align-items: center; gap: 8rpx; }
+.member-avatar, .member-avatar-placeholder {
+  width: 80rpx; height: 80rpx; border-radius: 50%;
+}
+.member-avatar-placeholder { background: #D1D1D6; }
+.member-name { font-size: var(--font-sm); color: var(--color-muted); max-width: 120rpx; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.actions { display: flex; flex-direction: column; align-items: center; gap: 24rpx; }
+.btn { width: 80%; height: 88rpx; line-height: 88rpx; border-radius: var(--radius); font-size: var(--font-body); font-weight: var(--font-weight-medium); }
+.btn--primary { background: var(--color-primary); color: #FFF; }
+.link { color: var(--color-muted); font-size: var(--font-sm); }
+.hint { color: var(--color-expense); font-size: var(--font-sm); }
+.empty-state { text-align: center; margin-top: 200rpx; display: flex; flex-direction: column; align-items: center; gap: 32rpx; }
+.empty-text { color: var(--color-muted); font-size: var(--font-body); }

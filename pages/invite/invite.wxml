@@ -1,1 +1,31 @@
-﻿<view class="page">邀请落地页</view>
+<view class="page">
+  <block wx:if="{{!exists}}">
+    <view class="empty-state">
+      <text class="empty-text">该家庭不存在或已解散</text>
+      <button class="btn btn--primary" bindtap="goSetup">创建一个家庭</button>
+    </view>
+  </block>
+
+  <block wx:if="{{exists}}">
+    <view class="family-info">
+      <text class="family-name">「{{familyName}}」邀请你加入</text>
+      <view class="member-count">成员（{{members.length}}）</view>
+      <view class="member-list">
+        <block wx:for="{{members}}" wx:key="openid">
+          <view class="member-item">
+            <image class="member-avatar" src="{{item.avatarUrl}}" mode="aspectFill" wx:if="{{item.avatarUrl}}"></image>
+            <view class="member-avatar-placeholder" wx:else></view>
+            <text class="member-name">{{item.nickName || '新成员'}}</text>
+          </view>
+        </block>
+      </view>
+    </view>
+
+    <view class="actions">
+      <button class="btn btn--primary" bindtap="join" loading="{{joining}}" wx:if="{{canJoin}}">加入这个家庭</button>
+      <button class="btn btn--primary" loading="{{joining}}" wx:elif="{{isAlreadyMember}}">你已经是这个家庭的成员了</button>
+      <view class="hint" wx:elif="{{hasOtherFamily}}">你已加入另一个家庭，v1 不支持多家庭</view>
+      <text class="link" bindtap="goSetup" wx:if="{{canJoin}}">暂时不加入</text>
+    </view>
+  </block>
+</view>

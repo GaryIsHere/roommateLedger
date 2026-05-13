@@ -1,1 +1,220 @@
-﻿Page({ data: {}, onLoad() {} })
+const { call } = require('../../utils/cloud');
+const { yuanToFen, formatAmount } = require('../../utils/time');
+
+const CURRENCIES = [
+  { code: 'CNY', symbol: '¥', label: '人民币' },
+  { code: 'USD', symbol: '$', label: '美元' },
+  { code: 'EUR', symbol: '€', label: '欧元' },
+  { code: 'JPY', symbol: '¥', label: '日元' },
+  { code: 'GBP', symbol: '£', label: '英镑' },
+  { code: 'HKD', symbol: 'HK$', label: '港币' },
+  { code: 'KRW', symbol: '₩', label: '韩元' }
+];
+
+const DEFAULT_EXPENSE_CATS = ['餐饮', '购物', '交通', '住房', '娱乐', '医疗', '其他'];
+const DEFAULT_INCOME_CATS = ['工资', '奖金', '投资', '退款', '其他'];
+
+Page({
+  data: {
+    familyName: '',
+    type: 'expense',
+    amount: '',
+    amountRaw: '',
+    currency: 'CNY',
+    currencySymbol: '¥',
+    currencyLabel: '人民币 (CNY)',
+    categoryId: '',
+    categories: [],
+    filteredCategories: [],
+    memberChecks: [],
+    members: [],
+    note: '',
+    keyboardVisible: false,
+    scrollInto: '',
+    currencySheetVisible: false,
+    addCategoryVisible: false,
+    newCategoryName: '',
+    creatingCategory: false,
+    submitting: false,
+    canSubmit: false,
+    submitBtnText: '记好了',
+    submitState: '',
+    currencies: CURRENCIES,
+    perPersonAmount: ''
+  },
+
+  onShow() {
+    this.loadData();
+  },
+
+  async loadData() {
+    const app = getApp();
+    try {
+      const familyData = await call('family.getInfo', { familyId: app.globalData.familyId });
+      app.globalData.familyInfo = familyData;
+      this.setData({ familyName: familyData.family.name, members: familyData.members });
+      this.initMemberChecks(familyData.members);
+    } catch (e) { /* ignore */ }
+
+    try {
+      const catData = await call('category.list', { familyId: app.globalData.familyId });
+      app.globalData.categories = catData.categories.filter(c => !c.disabled);
+      this.setData({ categories: catData.categories });
+      this.filterCategories();
+    } catch (e) { /* ignore */ }
+  },
+
+  initMemberChecks(members) {
+    const checks = members.map(m => ({ ...m, checked: true }));
+    this.setData({ memberChecks: checks });
+    this.calcPerPerson();
+  },
+
+  toggleMember(e) {
+    const openid = e.currentTarget.dataset.openid;
+    const checks = this.data.memberChecks.map(m => {
+      if (m.openid === openid) return { ...m, checked: !m.checked };
+      return m;
+    });
+    const checkedCount = checks.filter(m => m.checked).length;
+    if (checkedCount === 0) return;
+    this.setData({ memberChecks: checks });
+    this.calcPerPerson();
+  },
+
+  calcPerPerson() {
+    const checked = this.data.memberChecks.filter(m => m.checked).length;
+    const amount = parseFloat(this.data.amount) || 0;
+    if (checked > 0 && amount > 0) {
+      const per = amount / checked;
+      this.setData({ perPersonAmount: '¥' + per.toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ',') });
+    } else {
+      this.setData({ perPersonAmount: '' });
+    }
+  },
+
+  switchType(e) {
+    const type = e.currentTarget.dataset.type;
+    this.setData({ type, categoryId: '' });
+    this.filterCategories();
+  },
+
+  filterCategories() {
+    const allCats = this.data.categories || [];
+    let filtered;
+    if (this.data.type === 'expense') {
+      filtered = allCats.filter(c => DEFAULT_EXPENSE_CATS.includes(c.name) || !DEFAULT_INCOME_CATS.includes(c.name));
+    } else {
+      filtered = allCats.filter(c => DEFAULT_INCOME_CATS.includes(c.name) || !DEFAULT_EXPENSE_CATS.includes(c.name));
+    }
+    if (filtered.length === 0 && allCats.length > 0) filtered = allCats;
+    this.setData({ filteredCategories: filtered });
+  },
+
+  selectCategory(e) {
+    this.setData({ categoryId: e.currentTarget.dataset.id });
+  },
+
+  showKeyboard() {
+    this.setData({ keyboardVisible: true });
+  },
+
+  hideKeyboard() {
+    this.setData({ keyboardVisible: false, scrollInto: '' });
+  },
+
+  onKeyboardChange(e) {
+    const val = e.detail.value;
+    this.setData({ amountRaw: val, amount: val });
+    this.calcPerPerson();
+    this.updateCanSubmit();
+  },
+
+  onNoteInput(e) { this.setData({ note: e.detail.value }); },
+
+  updateCanSubmit() {
+    const amount = parseFloat(this.data.amount) || 0;
+    const hasCategory = !!this.data.categoryId;
+    const hasParticipants = this.data.memberChecks.some(m => m.checked);
+    this.setData({ canSubmit: amount > 0 && hasCategory && hasParticipants });
+  },
+
+  showCurrencySheet() { this.setData({ currencySheetVisible: true }); },
+  hideCurrencySheet() { this.setData({ currencySheetVisible: false }); },
+
+  selectCurrency(e) {
+    const code = e.currentTarget.dataset.code;
+    const cur = CURRENCIES.find(c => c.code === code);
+    this.setData({
+      currency: code,
+      currencySymbol: cur.symbol,
+      currencyLabel: cur.label + ' (' + code + ')',
+      currencySheetVisible: false
+    });
+  },
+
+  showAddCategory() { this.setData({ addCategoryVisible: true, newCategoryName: '' }); },
+  hideAddCategory() { this.setData({ addCategoryVisible: false }); },
+
+  onCatNameInput(e) { this.setData({ newCategoryName: e.detail.value }); },
+
+  async createCategory() {
+    const name = this.data.newCategoryName.trim();
+    if (!name) return;
+    this.setData({ creatingCategory: true });
+    try {
+      const data = await call('category.create', { familyId: getApp().globalData.familyId, name });
+      const cats = this.data.categories;
+      cats.push({ _id: data.categoryId, name: data.name, order: data.order, disabled: false });
+      this.setData({ categories: cats, addCategoryVisible: false });
+      this.filterCategories();
+      this.setData({ categoryId: data.categoryId });
+    } catch (e) {
+      wx.showToast({ title: e.message, icon: 'none' });
+    }
+    this.setData({ creatingCategory: false });
+  },
+
+  async submit() {
+    if (!this.data.canSubmit || this.data.submitting) return;
+
+    const amount = yuanToFen(parseFloat(this.data.amount));
+    const participants = this.data.memberChecks.filter(m => m.checked).map(m => ({
+      openid: m.openid, nickName: m.nickName, avatarUrl: m.avatarUrl
+    }));
+
+    this.setData({ submitting: true });
+
+    try {
+      await call('bill.create', {
+        familyId: getApp().globalData.familyId,
+        type: this.data.type,
+        amount,
+        currency: this.data.currency,
+        categoryId: this.data.categoryId,
+        participants,
+        note: this.data.note,
+        recorderOpenid: getApp().globalData.userInfo.openid,
+        recorderNickName: getApp().globalData.userInfo.nickName
+      });
+
+      this.setData({ submitState: 'btn-submit--done', submitBtnText: '✓ 已记录', submitting: false });
+      this.resetForm();
+      setTimeout(() => {
+        this.setData({ submitState: '', submitBtnText: '记好了' });
+      }, 500);
+    } catch (e) {
+      wx.showToast({ title: e.message, icon: 'none' });
+      this.setData({ submitting: false });
+    }
+  },
+
+  resetForm() {
+    const lastCategoryId = this.data.categoryId;
+    this.setData({
+      amount: '', amountRaw: '', note: '', categoryId: lastCategoryId, keyboardVisible: false
+    });
+    this.initMemberChecks(this.data.members);
+    this.updateCanSubmit();
+  }
+});

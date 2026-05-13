@@ -1,1 +1,41 @@
-﻿<view class="page">结账详情</view>
+<view class="page" wx:if="{{settlement}}">
+  <view class="header">
+    <text class="header-title">结账</text>
+    <text class="header-period">结清 {{periodLabel}}</text>
+  </view>
+
+  <view class="section">
+    <text class="section-title">转账明细</text>
+    <view class="transfer-row" wx:for="{{settlement.transfers}}" wx:key="*this">
+      <text class="transfer-text">{{item.fromNickName}} → {{item.toNickName}}</text>
+      <text class="transfer-amount">{{item.amountDisplay}}</text>
+    </view>
+  </view>
+
+  <view class="info-section">
+    <view class="info-row">
+      <text class="info-label">币种</text><text class="info-value">{{settlement.currency}}</text>
+    </view>
+    <view class="info-row">
+      <text class="info-label">录入时间</text><text class="info-value">{{timeStr}}</text>
+    </view>
+    <view class="info-row" wx:if="{{settlement.note}}">
+      <text class="info-label">备注</text><text class="info-value">{{settlement.note}}</text>
+    </view>
+  </view>
+
+  <view class="actions" wx:if="{{canEdit}}">
+    <button class="btn btn--outline" bindtap="editSettle">编辑</button>
+    <button class="btn btn--danger" bindtap="confirmDelete">删除</button>
+  </view>
+
+  <bottom-sheet show="{{deleteVisible}}" title="确认删除？" bind:close="hideDelete">
+    <view class="confirm-body">
+      <text class="confirm-text">删除后无法恢复</text>
+      <view class="confirm-btns">
+        <button class="btn btn--cancel" bindtap="hideDelete">取消</button>
+        <button class="btn btn--danger" bindtap="deleteSettle">确认删除</button>
+      </view>
+    </view>
+  </bottom-sheet>
+</view>

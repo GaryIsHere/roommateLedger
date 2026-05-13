@@ -1,4 +1,6 @@
-﻿{
-  "usingComponents": {},
+{
+  "usingComponents": {
+    "bottom-sheet": "../../components/bottom-sheet/bottom-sheet"
+  },
   "navigationBarTitleText": "结账表单"
 }

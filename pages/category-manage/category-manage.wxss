@@ -1,1 +1,15 @@
-﻿.page { padding: var(--spacing-page); }
+.page { min-height: 100vh; background: var(--color-bg); }
+.cat-list { background: #FFF; }
+.cat-row { display: flex; align-items: center; gap: 16rpx; padding: 24rpx var(--spacing-page); border-bottom: 1rpx solid var(--color-border); }
+.cat-handle { color: var(--color-muted); font-size: 36rpx; }
+.cat-name { flex: 1; font-size: var(--font-body); }
+.cat-del { color: var(--color-expense); font-size: var(--font-sm); }
+
+.add-bar { background: #FFF; margin-top: 24rpx; padding: 28rpx var(--spacing-page); text-align: center; }
+.add-text { color: var(--color-primary); font-size: var(--font-body); font-weight: var(--font-weight-medium); }
+
+.add-form { display: flex; flex-direction: column; gap: 24rpx; }
+.cat-input { border: 2rpx solid var(--color-border); border-radius: 12rpx; padding: 20rpx; font-size: var(--font-body); }
+.btn { border-radius: var(--radius); font-size: var(--font-body); font-weight: var(--font-weight-medium); }
+.btn--primary { background: var(--color-primary); color: #FFF; }
+.btn--sm { width: 100%; height: 80rpx; line-height: 80rpx; }

@@ -50,3 +50,57 @@ Rationale: cloud.init 本身很少失败（配置正确即可），真正的错�
 Context: dev_qa.md #31 说"逻辑先写出来，然后用占位的东西先占一下"
 Decision: 使用 .NET System.Drawing 库生成 3 对 81x81 的圆形图标 PNG——未选中态灰色(#8E8E93)、选中态深蓝黑(#1A1A2E)。简单圆形 fillEllipse，无其他装饰
 Rationale: tabBar 图标是硬需求（不配图标 tabBar 不渲染），纯色圆形简单且能在各种背景下识别；后续可替换为正式设计
+
+---
+
+## 阶段 3+4 · Frontend Agent · 2026-05-13
+
+### Decision 1: bottom-sheet 组件的 scrollable 属性
+Context: frontend_design.md §7.3 要求 Sheet 弹出动画为 250ms ease-out，未说明内部内容滚动策略
+Decision: bottom-sheet 组件默认开启 scroll-y，内部使用 scroll-view 包裹 slot 内容。容器 max-height 为 70vh
+Rationale: 大部分 Sheet 使用场景内容量可能超过屏幕高度；scroll-view 比 overflow-y 更可靠地在小程序中处理滚动
+
+### Decision 2: 自定义键盘的遮罩 z-index 层级
+Context: 文档未说明键盘与 bottom-sheet 同时出现时的层级关系
+Decision: number-keyboard 的 z-index 为 1100，bottom-sheet 为 1000。键盘始终在 Sheet 之上
+Rationale: 实际使用中两者互斥显示，不需要同时出现。高层级预留避免意外重叠
+
+### Decision 3: Tab 1 金额输入不依赖 focus/blur 策略
+Context: dev_qa.md #8 说"监听 focus 后立即 blur，再展示自定义键盘"
+Decision: 金额展示区直接绑定 click 事件而非 input 元素，点击后直接 showKeyboard。不使用 focus/blur 切换策略
+Rationale: 使用 view+text 展示金额比 input 元素更可控，完全避免系统键盘弹出，用户体验更流畅
+
+### Decision 4: 分类的支出/入账过滤逻辑
+Context: frontend_design.md §3.5 说分类"横向滚动"，切换支出/入账时清空已选分类
+Decision: 内置分类分为支出类（餐饮、购物、交通、住房、娱乐、医疗、其他）和入账类（工资、奖金、投资、退款、其他）。自定义分类两种类型均显示。切换 type 时前端过滤 categories 列表
+Rationale: 支出/入账的分类语义不同，共用数据库集合减少复杂度，过滤逻辑在前端完成
+
+### Decision 5: 账本周期翻页的偏移算法
+Context: frontend_design.md §4.3 说左右翻页，不允许未来日期
+Decision: ← → 按钮根据周期类型计算偏移量（day ±1天, week ±7天, month/quarter/year 按日历周期），重新调用 buildPeriodBoundary 确定精确边界。canNext 由 isOngoing(periodEnd) 判断
+Rationale: 偏移计算使用当前 periodStart 做参考点，buildPeriodBoundary 保证边界在天首尾的精确性
+
+### Decision 6: 明细子页的数据合并与排序
+Context: frontend_design.md §4.6 说结账记录按 settlingPeriodEnd、账单按 recordedAt 降序合并
+Decision: 前端并行拉取 bill.list（分页20）和 settlement.list（全量），统一格式后按时间戳降序合并。bills 支持分页加载，settlements 一次性全量
+Rationale: 周期内 settlements 数量极少（0-3条），全量加载成本低；bills 分页避免首屏加载瓶颈
+
+### Decision 7: 账本中 memberBalances 的昵称/头像补齐
+Context: ledger.summary 返回的 memberBalances 只有 openid + balance
+Decision: 前端收到后通过 app.globalData.familyInfo.members 做 openid→昵称/头像的映射
+Rationale: 后端不返回冗余用户信息减少数据量，成员列表已在 globalData 中缓存
+
+### Decision 8: settle-form 成员选择器共享一个 bottom-sheet
+Context: frontend_design.md §4.7 要求底部 Sheet 单选
+Decision: 多条 transfer 共享一个 bottom-sheet，通过 pickerField 和 pickerIdx 区分当前编辑的是哪条 transfer 的 from/to 字段
+Rationale: 复用一个 Sheet 比每条 transfer 两个独立 Sheet 更简洁
+
+### Decision 9: bill-detail 和 settle-detail 的数据传递
+Context: 后端没有单独的 bill.get/settlement.get 接口
+Decision: 跳转时通过 URL 参数 `?data=encodeURIComponent(JSON.stringify(obj))` 将完整对象序列化传入；同时支持仅传 id 作为降级
+Rationale: 单条账单/结账记录的序列化在 URL 2KB 限制内
+
+### Decision 10: Tab 3 头像昵称使用微信官方组件
+Context: dev_qa.md #6 要求用微信支持的组件获取头像昵称
+Decision: 使用 button open-type="chooseAvatar" + input type="nickname" 实现。不使用已废弃的 wx.getUserInfo/wx.getUserProfile
+Rationale: 符合微信自 2022 年起的新规范

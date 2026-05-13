@@ -1,4 +1,7 @@
-﻿{
-  "usingComponents": {},
+{
+  "usingComponents": {
+    "number-keyboard": "../../components/number-keyboard/number-keyboard",
+    "bottom-sheet": "../../components/bottom-sheet/bottom-sheet"
+  },
   "navigationBarTitleText": "记一笔"
 }

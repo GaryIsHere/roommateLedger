@@ -1,0 +1,12 @@
+<view class="sheet {{show ? 'sheet--visible' : ''}}" catchtouchmove="preventMove">
+  <view class="sheet__overlay" bindtap="onClose"></view>
+  <view class="sheet__container" style="height: {{height}}">
+    <view class="sheet__header" wx:if="{{title}}">
+      <text class="sheet__title">{{title}}</text>
+    </view>
+    <scroll-view class="sheet__body" scroll-y="{{scrollable}}">
+      <slot></slot>
+    </scroll-view>
+    <view class="sheet__safe"></view>
+  </view>
+</view>

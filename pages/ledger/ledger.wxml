@@ -1,1 +1,140 @@
-﻿<view class="page">账本</view>
+<view class="page">
+  <!-- 筛选栏 -->
+  <view class="filter-bar">
+    <view class="filter-item" bindtap="showPeriodMenu">
+      <text>{{periodLabel}}</text>
+      <text class="arrow">▾</text>
+    </view>
+    <view class="filter-item" bindtap="showCurrencyMenu">
+      <text>{{currencySymbol}} {{currency}}</text>
+      <text class="arrow">▾</text>
+    </view>
+  </view>
+
+  <!-- 周期翻页 -->
+  <view class="period-nav">
+    <view class="nav-arrow {{canPrev ? '' : 'nav-arrow--disabled'}}" bindtap="goPrev">←</view>
+    <text class="period-title">{{currentPeriodTitle}}</text>
+    <view class="nav-arrow {{canNext ? '' : 'nav-arrow--disabled'}}" bindtap="goNext">→</view>
+  </view>
+
+  <!-- 总收支 -->
+  <view class="summary-row">
+    <view class="summary-item">
+      <text class="summary-label">总支出</text>
+      <text class="summary-value summary-value--expense">{{totalExpenseDisplay}}</text>
+    </view>
+    <view class="summary-item">
+      <text class="summary-label">总收入</text>
+      <text class="summary-value summary-value--income">{{totalIncomeDisplay}}</text>
+    </view>
+  </view>
+
+  <!-- 每人账单 / 覆盖块 -->
+  <view class="section" wx:if="{{members.length <= 1}}">
+    <view class="solo-block">
+      <text class="solo-text">邀请室友，一起算账</text>
+      <button class="btn-invite" open-type="share">邀请室友</button>
+    </view>
+  </view>
+
+  <block wx:if="{{members.length > 1}}">
+    <!-- 每人账单 -->
+    <view class="section">
+      <text class="section-title">每人账单</text>
+      <view class="member-balance" wx:for="{{memberBalances}}" wx:key="openid">
+        <image class="bal-avatar" src="{{item.avatarUrl}}" mode="aspectFill" wx:if="{{item.avatarUrl}}"></image>
+        <view class="bal-avatar-placeholder" wx:else></view>
+        <text class="bal-name">{{item.nickName}}</text>
+        <text class="bal-amount {{item.balance >= 0 ? 'text-income' : 'text-expense'}}">
+          {{item.balance >= 0 ? '盈 ' : '亏 '}}{{item.balanceDisplay}}
+        </text>
+      </view>
+    </view>
+
+    <!-- 如何结清 -->
+    <view class="section">
+      <text class="section-title">如何结清</text>
+
+      <block wx:if="{{isFullySettled}}">
+        <view class="settled-badge">本期已结清 ✓</view>
+      </block>
+
+      <block wx:elif="{{summary.subPeriods && summary.subPeriods.length > 0}}">
+        <text class="subsection-label">子周期明细</text>
+        <view class="sub-period" wx:for="{{summary.subPeriods}}" wx:key="periodStart">
+          <view class="sub-header">
+            <text class="sub-title">{{item.label}}</text>
+            <text class="sub-status sub-status--{{item.status}}">{{item.statusLabel}}</text>
+          </view>
+          <view class="sub-balances" wx:if="{{item.memberBalances && item.memberBalances.length > 0 && item.status !== 'ongoing' && item.status !== 'no_activity'}}">
+            <text class="sub-bal" wx:for="{{item.memberBalances}}" wx:for-item="mb" wx:key="openid">
+              {{mb.nickName}} {{mb.balance >= 0 ? '盈' : '亏'}}{{mb.balanceDisplay}}
+            </text>
+          </view>
+          <view class="sub-note" wx:if="{{item.status === 'ongoing'}}">该周期结束后可结账</view>
+          <view class="sub-note" wx:if="{{item.status === 'no_activity'}}">无账单</view>
+        </view>
+
+        <!-- 月度合计 + 结清建议 -->
+        <view class="total-settle" wx:if="{{settlementSuggestions.length > 0}}">
+          <text class="subsection-label">结清方案</text>
+          <view class="transfer-line" wx:for="{{settlementSuggestions}}" wx:key="*this">
+            <text>{{item.fromName}} → {{item.toName}} {{item.amountDisplay}}</text>
+          </view>
+        </view>
+
+        <!-- 按钮 -->
+        <button class="btn-settle" wx:if="{{canSettle}}" bindtap="goSettle">一键结清</button>
+        <view class="settle-hint" wx:elif="{{summary.anyAncestorFullySettled}}">已在更大周期层面结清 ✓</view>
+        <view class="settle-hint" wx:elif="{{summary.anyAncestorPartiallySettled}}">建议切换至父周期查看结账情况</view>
+        <view class="settle-hint" wx:elif="{{periodEnd >= now}}">本月尚未结束，待月末后可结清</view>
+      </block>
+
+      <!-- 无子周期详情（天视图） -->
+      <block wx:elif="{{summary.settlementSuggestions && summary.settlementSuggestions.length > 0}}">
+        <view class="total-settle">
+          <text class="subsection-label">结清方案</text>
+          <view class="transfer-line" wx:for="{{summary.settlementSuggestions}}" wx:key="*this">
+            <text>{{item.fromName}} → {{item.toName}} {{item.amountDisplay}}</text>
+          </view>
+        </view>
+        <button class="btn-settle" wx:if="{{canSettle}}" bindtap="goSettle">一键结清</button>
+        <view class="settle-hint" wx:elif="{{!canSettle}}">该周期不可发起结账</view>
+      </block>
+
+      <view class="no-activity" wx:elif="{{!isFullySettled && summary.subPeriods.length === 0}}">
+        无账单
+      </view>
+    </view>
+  </block>
+
+  <!-- 明细入口 -->
+  <view class="detail-entry" bindtap="goDetail" wx:if="{{summary.hasActivity}}">
+    <text>明细 {{billCount}} 笔 ></text>
+  </view>
+  <view class="empty-state" wx:if="{{!summary.hasActivity && !loading}}">
+    <text class="empty-text">还没有账，去记一笔？</text>
+    <view class="empty-link" bindtap="goRecord">去记一笔</view>
+  </view>
+
+  <!-- 周期选择 Sheet -->
+  <bottom-sheet show="{{periodMenuVisible}}" title="选择周期" bind:close="hidePeriodMenu">
+    <view class="sheet-list">
+      <view class="sheet-item {{periodType === item.value ? 'sheet-item--active' : ''}}" wx:for="{{periodTypes}}" wx:key="value" bindtap="selectPeriod" data-value="{{item.value}}">
+        <text>{{item.label}}</text>
+        <text class="check-right" wx:if="{{periodType === item.value}}">✓</text>
+      </view>
+    </view>
+  </bottom-sheet>
+
+  <!-- 币种选择 Sheet -->
+  <bottom-sheet show="{{currencyMenuVisible}}" title="选择币种" bind:close="hideCurrencyMenu">
+    <view class="sheet-list">
+      <view class="sheet-item {{currency === item.code ? 'sheet-item--active' : ''}}" wx:for="{{currencies}}" wx:key="code" bindtap="selectCurrency" data-code="{{item.code}}">
+        <text>{{item.symbol}} {{item.label}}</text>
+        <text class="check-right" wx:if="{{currency === item.code}}">✓</text>
+      </view>
+    </view>
+  </bottom-sheet>
+</view>

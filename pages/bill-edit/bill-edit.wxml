@@ -1,1 +1,33 @@
-﻿<view class="page">编辑账单</view>
+<view class="page">
+  <!-- 复用 Tab1 表单布局，简化版 -->
+  <view class="segment">
+    <view class="segment__item {{type === 'expense' ? 'segment__item--active' : ''}}" bindtap="switchType" data-type="expense">支出</view>
+    <view class="segment__item {{type === 'income' ? 'segment__item--active' : ''}}" bindtap="switchType" data-type="income">入账</view>
+  </view>
+
+  <view class="amount-display" bindtap="showKeyboard">
+    <text class="currency-symbol">{{currencySymbol}}</text>
+    <text class="amount-value">{{amount || '0.00'}}</text>
+  </view>
+
+  <view class="form-row">
+    <text class="form-label">币种</text>
+    <text class="form-value">{{currency}}</text>
+  </view>
+
+  <view class="form-row form-row--col">
+    <text class="form-label">性质</text>
+    <scroll-view class="category-scroll" scroll-x>
+      <view class="cat-tag {{item._id === categoryId ? 'cat-tag--active' : ''}}" wx:for="{{categories}}" wx:key="_id" bindtap="selectCategory" data-id="{{item._id}}">{{item.name}}</view>
+    </scroll-view>
+  </view>
+
+  <view class="form-row" wx:if="{{!keyboardVisible}}">
+    <text class="form-label">备注</text>
+    <input class="note-input" placeholder="选填" value="{{note}}" bindinput="onNoteInput"/>
+  </view>
+
+  <button class="btn-save" bindtap="save" loading="{{saving}}" wx:if="{{!keyboardVisible}}">保存修改</button>
+
+  <number-keyboard show="{{keyboardVisible}}" value="{{amountRaw}}" bind:change="onKeyboardChange" bind:close="hideKeyboard"></number-keyboard>
+</view>
