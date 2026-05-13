@@ -1,0 +1,52 @@
+{
+  "pages": [
+    "pages/launch/launch",
+    "pages/invite/invite",
+    "pages/family-setup/family-setup",
+    "pages/record/record",
+    "pages/ledger/ledger",
+    "pages/ledger-detail/ledger-detail",
+    "pages/mine/mine",
+    "pages/family-manage/family-manage",
+    "pages/category-manage/category-manage",
+    "pages/bill-detail/bill-detail",
+    "pages/bill-edit/bill-edit",
+    "pages/settlement-form/settlement-form",
+    "pages/settlement-detail/settlement-detail"
+  ],
+  "tabBar": {
+    "color": "#8E8E93",
+    "selectedColor": "#1A1A2E",
+    "backgroundColor": "#FFFFFF",
+    "borderStyle": "black",
+    "list": [
+      {
+        "pagePath": "pages/record/record",
+        "text": "记一笔",
+        "iconPath": "icons/record.png",
+        "selectedIconPath": "icons/record-active.png"
+      },
+      {
+        "pagePath": "pages/ledger/ledger",
+        "text": "账本",
+        "iconPath": "icons/ledger.png",
+        "selectedIconPath": "icons/ledger-active.png"
+      },
+      {
+        "pagePath": "pages/mine/mine",
+        "text": "我的",
+        "iconPath": "icons/mine.png",
+        "selectedIconPath": "icons/mine-active.png"
+      }
+    ]
+  },
+  "window": {
+    "backgroundTextStyle": "light",
+    "navigationBarBackgroundColor": "#FFFFFF",
+    "navigationBarTitleText": "室友记账",
+    "navigationBarTextStyle": "black"
+  },
+  "cloud": true,
+  "style": "v2",
+  "sitemapLocation": "sitemap.json"
+}

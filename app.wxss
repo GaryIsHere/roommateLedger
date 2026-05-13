@@ -1,0 +1,36 @@
+/* 全局 CSS 变量 */
+page {
+  --color-primary: #1A1A2E;
+  --color-expense: #E63946;
+  --color-income: #2DC653;
+  --color-bg: #F5F5F7;
+  --color-card: #FFFFFF;
+  --color-muted: #8E8E93;
+  --color-border: #E5E7EB;
+
+  --font-lg: 36rpx;
+  --font-title: 32rpx;
+  --font-body: 28rpx;
+  --font-sm: 24rpx;
+
+  --spacing-page: 32rpx;
+  --spacing-card: 24rpx;
+  --radius: 16rpx;
+
+  --font-weight-bold: 600;
+  --font-weight-medium: 500;
+  --font-weight-normal: 400;
+
+  box-sizing: border-box;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', sans-serif;
+  font-size: var(--font-body);
+  color: var(--color-primary);
+  background-color: var(--color-bg);
+}
+
+/* 基础 reset */
+view, text, image, scroll-view, swiper, swiper-item, button, input, textarea, navigator {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
