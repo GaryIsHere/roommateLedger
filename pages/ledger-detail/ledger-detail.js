@@ -82,11 +82,13 @@ Page({
   loadMore() { this.setData({ page: this.data.page + 1 }); this.loadData(); },
 
   goBillDetail(e) {
-    wx.navigateTo({ url: '/pages/bill-detail/bill-detail?id=' + e.currentTarget.dataset.id });
+    const id = e.currentTarget.dataset.id;
+    wx.navigateTo({ url: '/pages/bill-detail/bill-detail?id=' + id });
   },
 
   goSettleDetail(e) {
-    wx.navigateTo({ url: '/pages/settlement-detail/settlement-detail?id=' + e.currentTarget.dataset.id });
+    const id = e.currentTarget.dataset.id;
+    wx.navigateTo({ url: '/pages/settlement-detail/settlement-detail?id=' + id });
   },
 
   showMenu(e) {

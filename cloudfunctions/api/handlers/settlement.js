@@ -137,6 +137,14 @@ exports.delete = async (payload, context) => {
   return { settlementId };
 };
 
+exports.get = async (payload) => {
+  const { settlementId } = payload;
+  if (!settlementId) throw { code: 5000, message: '缺少 settlementId' };
+  const res = await db.collection('settlements').doc(settlementId).get();
+  if (!res.data) throw { code: 4004, message: '结账记录不存在' };
+  return { settlement: res.data };
+};
+
 exports.list = async (payload) => {
   const { familyId, currency, settlingPeriodStart, settlingPeriodEnd } = payload;
 

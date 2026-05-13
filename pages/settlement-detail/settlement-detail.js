@@ -3,27 +3,35 @@ const { formatAmount, formatPeriodLabel } = require('../../utils/time');
 
 Page({
   data: {
-    settlement: null, periodLabel: '', timeStr: '', canEdit: false, deleteVisible: false
+    settlement: null, periodLabel: '', timeStr: '', canEdit: false, deleteVisible: false, loading: true
   },
 
   onLoad(options) {
     this.settlementId = options.id;
-    if (options.data) {
-      try {
-        const s = JSON.parse(decodeURIComponent(options.data));
-        const transfers = (s.transfers || []).map(t => ({ ...t, amountDisplay: formatAmount(t.amount).replace('¥', '') }));
-        const d = new Date((s.recordedAt || 0) + 8 * 60 * 60 * 1000);
-        const timeStr = d.getUTCFullYear() + '-' + String(d.getUTCMonth() + 1).padStart(2, '0') + '-' + String(d.getUTCDate()).padStart(2, '0') + ' ' + String(d.getUTCHours()).padStart(2, '0') + ':' + String(d.getUTCMinutes()).padStart(2, '0');
-        const app = getApp();
-        const myOpenid = app.globalData.userInfo.openid;
-        const creatorOpenid = app.globalData.familyInfo ? app.globalData.familyInfo.family.creatorOpenid : null;
-        this.setData({
-          settlement: { ...s, transfers },
-          periodLabel: formatPeriodLabel(s.settlingPeriodType, s.settlingPeriodStart),
-          timeStr,
-          canEdit: s.recorderOpenid === myOpenid || creatorOpenid === myOpenid
-        });
-      } catch (e) { /* ignore */ }
+    this.loadSettlement();
+  },
+
+  async loadSettlement() {
+    try {
+      const data = await call('settlement.get', { settlementId: this.settlementId });
+      const s = data.settlement;
+      const transfers = (s.transfers || []).map(t => ({ ...t, amountDisplay: formatAmount(t.amount).replace('¥', '') }));
+      const d = new Date((s.recordedAt || 0) + 8 * 60 * 60 * 1000);
+      const timeStr = d.getUTCFullYear() + '-' + String(d.getUTCMonth() + 1).padStart(2, '0') + '-' + String(d.getUTCDate()).padStart(2, '0') + ' ' + String(d.getUTCHours()).padStart(2, '0') + ':' + String(d.getUTCMinutes()).padStart(2, '0');
+      const app = getApp();
+      const myOpenid = app.globalData.userInfo.openid;
+      const creatorOpenid = app.globalData.familyInfo ? app.globalData.familyInfo.family.creatorOpenid : null;
+
+      this.setData({
+        settlement: { ...s, transfers },
+        periodLabel: formatPeriodLabel(s.settlingPeriodType, s.settlingPeriodStart),
+        timeStr,
+        canEdit: s.recorderOpenid === myOpenid || creatorOpenid === myOpenid,
+        loading: false
+      });
+    } catch (e) {
+      wx.showToast({ title: e.message || '加载失败', icon: 'none' });
+      this.setData({ loading: false });
     }
   },
 

@@ -138,6 +138,14 @@ exports.delete = async (payload, context) => {
   return { billId };
 };
 
+exports.get = async (payload) => {
+  const { billId } = payload;
+  if (!billId) throw { code: 5000, message: '缺少 billId' };
+  const res = await db.collection('bills').doc(billId).get();
+  if (!res.data) throw { code: 4004, message: '账单不存在' };
+  return { bill: res.data };
+};
+
 exports.list = async (payload) => {
   const { familyId, currency, startTime, endTime, page = 1, pageSize = 20 } = payload;
 
