@@ -104,3 +104,37 @@ Rationale: 单条账单/结账记录的序列化在 URL 2KB 限制内
 Context: dev_qa.md #6 要求用微信支持的组件获取头像昵称
 Decision: 使用 button open-type="chooseAvatar" + input type="nickname" 实现。不使用已废弃的 wx.getUserInfo/wx.getUserProfile
 Rationale: 符合微信自 2022 年起的新规范
+
+---
+
+## 阶段 5 · Integration Agent · 2026-05-13
+
+### Decision 1: watch 实例生命周期管理
+Context: backend_design.md §4.1 说 app.js 中维护 watch 实例，确保 App 级别只有一个活跃 watch
+Decision: app.js 维护 `_watcher` 私有属性，`startWatch()` 方法内先调用 `stopWatch()` 关闭旧实例再创建新实例。`handleSelfKicked()` 中关闭 watch
+Rationale: 显式的 close-before-create 模式保证不会重复监听；被踢后关闭 watch 避免无意义的错误回调
+
+### Decision 2: 防抖函数的具体实现
+Context: backend_design.md §4.1 要求防抖 1500ms
+Decision: app.js 中使用 `_debounceTimer` + `setTimeout` 实现简单防抖，watch onChange 触发后 1500ms 内再次触发则重置计时器。只刷新账本页（ledger），不刷新其他页面
+Rationale: ledger.summary 是唯一需要实时刷新的聚合计算；1500ms 间隔兼顾实时性和云函数调用频率
+
+### Decision 3: knownMembers 初始化规则实现
+Context: backend_design.md §4.2 详细说明了两阶段检测逻辑
+Decision: 完全按文档实现。启动时若 `knownMembers` 为空且已有家庭 → 以当前成员列表初始化（不触发 Toast）。若 `knownMembers` 非空 → 对比差异，新增成员逐条 Toast（间隔 1.5s）。db.watch 中 member_joined 事件也触发 Toast
+Rationale: 对齐文档设计，区分"首次加载"和"离线积压通知"两种场景
+
+### Decision 4: 网络断开检测方式
+Context: backend_design.md 未详细说明具体实现
+Decision: 使用 `wx.onNetworkStatusChange` 监听网络变化，断开时弹 Toast 提示
+Rationale: 微信原生 API 可靠且轻量，比请求失败计数方案更及时和准确
+
+### Decision 5: kickMember 4015 引导流程的 UI
+Context: backend_design.md §3.2 说返回 `pendingCurrencies` 列表，frontend_design.md 未详细说明引导流程的 UI
+Decision: 在 family-manage 页中，当 kickMember 返回 4015 时，弹出 bottom-sheet 展示所有 `pendingCurrencies` 及其 `pendingPeriods`。每个 period 附带"去结账 →"链接，跳转至预填对应周期和币种的 settlement-form 页
+Rationale: 底部 Sheet 是比跳转独立页面更轻量的引导方式；每条 period 可独立跳转结账
+
+### Decision 6: 被踢成员的客户端清理
+Context: backend_design.md §4.1 描述了 member_kicked 事件处理
+Decision: 检测到 `payload.targetOpenid === 当前用户 openid` 时：清空 globalData.familyId/familyInfo、关闭 watch、清除 knownMembers 本地存储、Toast 提示、1.2 秒后 reLaunch 到 family-setup
+Rationale: reLaunch 确保用户无法通过返回按钮回到已失效的页面；比 redirectTo/navigateBack 更彻底

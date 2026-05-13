@@ -4,7 +4,8 @@ Page({
   data: {
     familyName: '', members: [], creatorOpenid: '', isCreator: false,
     nameEditVisible: false, newName: '',
-    dissolveConfirmVisible: false, leaveConfirmVisible: false
+    dissolveConfirmVisible: false, leaveConfirmVisible: false,
+    kickPendingVisible: false, kickTargetName: '', kickTargetOpenid: '', kickPendingCurrencies: []
   },
 
   onShow() { this.loadData(); },
@@ -60,6 +61,43 @@ Page({
 
   confirmLeave() { this.setData({ leaveConfirmVisible: true }); },
   hideLeaveConfirm() { this.setData({ leaveConfirmVisible: false }); },
+
+  async kickMember(e) {
+    const openid = e.currentTarget.dataset.openid;
+    const name = e.currentTarget.dataset.name;
+    try {
+      await call('family.kickMember', { familyId: getApp().globalData.familyId, targetOpenid: openid });
+      wx.showToast({ title: name + ' 已被移出家庭', icon: 'success' });
+      this.loadData();
+    } catch (err) {
+      if (err.code === 4015 && err.data) {
+        this.setData({
+          kickPendingVisible: true,
+          kickTargetName: name,
+          kickTargetOpenid: openid,
+          kickPendingCurrencies: err.data.pendingCurrencies
+        });
+      } else {
+        wx.showToast({ title: err.message, icon: 'none' });
+      }
+    }
+  },
+
+  hideKickPending() { this.setData({ kickPendingVisible: false }); },
+
+  goSettleFromKick(e) {
+    const { type, start, end, currency } = e.currentTarget.dataset;
+    this.hideKickPending();
+    wx.navigateTo({
+      url: '/pages/settlement-form/settlement-form?' +
+        'periodType=' + type +
+        '&periodStart=' + start +
+        '&periodEnd=' + end +
+        '&periodLabel=' + type +
+        '&currency=' + currency +
+        '&currencySymbol=¥'
+    });
+  },
 
   async leaveFamily() {
     try {

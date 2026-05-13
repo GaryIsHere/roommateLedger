@@ -30,3 +30,12 @@
 .confirm-btns { display: flex; gap: 16rpx; }
 .btn--cancel { flex: 1; height: 80rpx; line-height: 80rpx; background: #F0F0F5; color: var(--color-primary); }
 .btn--danger { flex: 1; height: 80rpx; line-height: 80rpx; background: var(--color-expense); color: #FFF; }
+
+.mem-kick { color: var(--color-expense); font-size: var(--font-sm); padding: 8rpx 16rpx; }
+
+.kick-body { display: flex; flex-direction: column; gap: 16rpx; }
+.kick-text { font-size: var(--font-sm); color: var(--color-muted); }
+.kick-currency { padding: 8rpx 0; }
+.kick-currency-label { font-size: var(--font-body); font-weight: var(--font-weight-medium); display: block; margin-bottom: 8rpx; }
+.kick-period { display: flex; justify-content: space-between; align-items: center; padding: 12rpx 0; border-bottom: 1rpx solid var(--color-border); }
+.kick-link { color: var(--color-primary); font-size: var(--font-sm); }

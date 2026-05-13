@@ -14,6 +14,7 @@
       <view class="mem-avatar-placeholder" wx:else></view>
       <text class="mem-name">{{item.nickName}}</text>
       <text class="mem-tag" wx:if="{{item.openid === creatorOpenid}}">我·创建者</text>
+      <text class="mem-kick" wx:if="{{isCreator && item.openid !== creatorOpenid}}" bindtap="kickMember" data-openid="{{item.openid}}" data-name="{{item.nickName}}">移出</text>
     </view>
   </view>
 
@@ -57,6 +58,20 @@
       <view class="confirm-btns">
         <button class="btn btn--cancel" bindtap="hideLeaveConfirm">取消</button>
         <button class="btn btn--danger" bindtap="leaveFamily">确认退出</button>
+      </view>
+    </view>
+  </bottom-sheet>
+
+  <!-- kickMember 4015 引导 -->
+  <bottom-sheet show="{{kickPendingVisible}}" title="无法移出" bind:close="hideKickPending">
+    <view class="kick-body">
+      <text class="kick-text">移出 {{kickTargetName}} 前，需先完成以下结账：</text>
+      <view wx:for="{{kickPendingCurrencies}}" wx:key="currency" class="kick-currency">
+        <text class="kick-currency-label">币种：{{item.currency}}</text>
+        <view wx:for="{{item.pendingPeriods}}" wx:for-item="p" wx:key="*this" class="kick-period">
+          <text>{{p.periodType}} 周期</text>
+          <text class="kick-link" bindtap="goSettleFromKick" data-type="{{p.periodType}}" data-start="{{p.periodStart}}" data-end="{{p.periodEnd}}" data-currency="{{item.currency}}">去结账 →</text>
+        </view>
       </view>
     </view>
   </bottom-sheet>
