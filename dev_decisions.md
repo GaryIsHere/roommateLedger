@@ -95,10 +95,10 @@ Context: frontend_design.md §4.7 要求底部 Sheet 单选
 Decision: 多条 transfer 共享一个 bottom-sheet，通过 pickerField 和 pickerIdx 区分当前编辑的是哪条 transfer 的 from/to 字段
 Rationale: 复用一个 Sheet 比每条 transfer 两个独立 Sheet 更简洁
 
-### Decision 9: bill-detail 和 settle-detail 的数据传递
-Context: 后端没有单独的 bill.get/settlement.get 接口
-Decision: 跳转时通过 URL 参数 `?data=encodeURIComponent(JSON.stringify(obj))` 将完整对象序列化传入；同时支持仅传 id 作为降级
-Rationale: 单条账单/结账记录的序列化在 URL 2KB 限制内
+### Decision 9: ~~bill-detail 和 settle-detail 的数据传递~~（已废弃）
+Context: 最初后端没有单独的 bill.get/settlement.get 接口，详情页只能通过 URL 参数序列化传递数据
+Decision: ~~跳转时通过 URL 参数 `?data=encodeURIComponent(JSON.stringify(obj))` 将完整对象序列化传入~~
+Update (2026-05-13): 后续添加了 `bill.get` / `settlement.get` 接口（按 ID 查单条记录），详情页改为直接调用 get 接口加载数据，URL 只传 ID。此决策已废弃
 
 ### Decision 10: Tab 3 头像昵称使用微信官方组件
 Context: dev_qa.md #6 要求用微信支持的组件获取头像昵称
@@ -138,3 +138,13 @@ Rationale: 底部 Sheet 是比跳转独立页面更轻量的引导方式；每�
 Context: backend_design.md §4.1 描述了 member_kicked 事件处理
 Decision: 检测到 `payload.targetOpenid === 当前用户 openid` 时：清空 globalData.familyId/familyInfo、关闭 watch、清除 knownMembers 本地存储、Toast 提示、1.2 秒后 reLaunch 到 family-setup
 Rationale: reLaunch 确保用户无法通过返回按钮回到已失效的页面；比 redirectTo/navigateBack 更彻底
+
+### Decision 7: admin.initDB 一键初始化数据库
+Context: 微信云开发的集合和索引需要预先创建；文档未涉及自动化初始化方案
+Decision: 在 api 云函数中新增 `admin.initDB` action，调用 `db.createCollection()` 创建 7 个集合，调用 `db.collection().createIndex()` 建立 5 个复合索引（categories 唯一索引、members 唯一索引、bills 查询索引、settlements 查询索引、events TTL 索引）。已存在的集合跳过（errCode -502005），已存在的索引用 try/catch 包裹
+Rationale: 避免开发者手动在控制台逐个创建集合和索引；部署后调用一次即可就绪
+
+### Decision 8: bill.get / settlement.get 单条查询接口
+Context: 最初设计只有 bill.list（分页）和 settlement.list（全量），缺少按 ID 查单条的接口。详情页面临数据获取问题
+Decision: 新增 `bill.get(billId)` 和 `settlement.get(settlementId)`，直接调用 `db.collection.doc(id).get()` 返回单条记录。不做权限校验（详情页只读展示，权限在修改/删除时校验）
+Rationale: 比 URL 参数序列化方案更可靠——不受 2KB 限制、不需要 encodeURIComponent 编解码、数据不会被截断、页面刷新后也能正常加载
