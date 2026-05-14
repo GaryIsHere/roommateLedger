@@ -1,5 +1,4 @@
 <view class="page">
-  <!-- 复用 Tab1 表单布局，简化版 -->
   <view class="segment">
     <view class="segment__item {{type === 'expense' ? 'segment__item--active' : ''}}" bindtap="switchType" data-type="expense">支出</view>
     <view class="segment__item {{type === 'income' ? 'segment__item--active' : ''}}" bindtap="switchType" data-type="income">入账</view>
@@ -22,7 +21,35 @@
     <text class="form-label">类别</text>
     <scroll-view class="category-scroll" scroll-x>
       <view class="cat-tag {{item._id === categoryId ? 'cat-tag--active' : ''}}" wx:for="{{categories}}" wx:key="_id" bindtap="selectCategory" data-id="{{item._id}}">{{item.name}}</view>
+      <view class="cat-tag cat-tag--add" bindtap="showAddCategory">+</view>
     </scroll-view>
+  </view>
+
+  <view class="form-row form-row--col">
+    <text class="form-label">分担人</text>
+    <block wx:if="{{canEditParticipants}}">
+      <scroll-view class="member-scroll" scroll-x>
+        <view class="member-tag {{item.checked ? 'member-tag--active' : ''}}" wx:for="{{memberChecks}}" wx:key="openid" bindtap="toggleMember" data-openid="{{item.openid}}">
+          <image class="member-avatar-sm" src="{{item.avatarUrl}}" mode="aspectFill" wx:if="{{item.avatarUrl}}"></image>
+          <view class="member-avatar-sm member-avatar-placeholder" wx:else></view>
+          <text class="member-name-sm">{{item.nickName}}</text>
+          <view class="check-mark" wx:if="{{item.checked}}">✓</view>
+        </view>
+      </scroll-view>
+      <text class="per-person" wx:if="{{perPersonAmount}}">每人 {{perPersonAmount}}</text>
+    </block>
+    <block wx:else>
+      <view class="participant-locked">
+        <view class="participant-tags">
+          <view class="participant-tag" wx:for="{{participants}}" wx:key="openid">
+            <image class="member-avatar-sm" src="{{item.avatarUrl}}" mode="aspectFill" wx:if="{{item.avatarUrl}}"></image>
+            <view class="member-avatar-sm member-avatar-placeholder" wx:else></view>
+            <text class="member-name-sm">{{item.nickName}}</text>
+          </view>
+        </view>
+        <text class="lock-hint">该账单已有结账记录，不可编辑分担人</text>
+      </view>
+    </block>
   </view>
 
   <view class="form-row" wx:if="{{!keyboardVisible}}">
@@ -41,6 +68,14 @@
         <text>{{item.symbol}} {{item.label}}</text>
         <text class="check-right" wx:if="{{currency === item.code}}">✓</text>
       </view>
+    </view>
+  </bottom-sheet>
+
+  <!-- 新建分类 Sheet -->
+  <bottom-sheet show="{{addCategoryVisible}}" title="新建分类" bind:close="hideAddCategory">
+    <view class="add-cat-form">
+      <input class="cat-input" placeholder="分类名称（最多10字）" value="{{newCategoryName}}" bindinput="onCatNameInput" maxlength="10"/>
+      <button class="btn btn--primary btn--sm" bindtap="createCategory" loading="{{creatingCategory}}" disabled="{{!canCreateCategory}}">确认</button>
     </view>
   </bottom-sheet>
 </view>

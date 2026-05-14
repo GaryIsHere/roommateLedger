@@ -73,13 +73,16 @@ const handlers = {
   'family.dissolve':    require('./handlers/family').dissolve,
   'family.getInfo':     require('./handlers/family').getInfo,
   'bill.create':        require('./handlers/bill').create,
+  'bill.get':           require('./handlers/bill').get,
   'bill.update':        require('./handlers/bill').update,
   'bill.delete':        require('./handlers/bill').delete,
   'bill.list':          require('./handlers/bill').list,
   'settlement.create':  require('./handlers/settlement').create,
+  'settlement.get':     require('./handlers/settlement').get,
   'settlement.update':  require('./handlers/settlement').update,
   'settlement.delete':  require('./handlers/settlement').delete,
   'settlement.list':    require('./handlers/settlement').list,
+  'admin.initDB':       require('./handlers/admin').initDB,
   'category.list':      require('./handlers/category').list,
   'category.create':    require('./handlers/category').create,
   'category.reorder':   require('./handlers/category').reorder,
@@ -137,7 +140,7 @@ exports.main = async ({ action, payload }, context) => {
 
 权限：家庭成员可读；仅创建者可修改 `name`；`_id` 全局可读（落地页展示需要）。
 
-> **已知隐私边界（v1 接受）**：`getByFamilyId` 无需登录即可返回家庭名称及所有成员的昵称、头像。任何持有邀请链接的人均可查询。邀请链接由创建者主动分享，通过频率限制（每设备每分钟 5 次）缓解批量探测风险，不做进一步防护。
+> **已知隐私边界（v1 接受）**：`getByFamilyId` 无需登录即可返回家庭名称及所有成员的昵称、头像。任何持有邀请链接的人均可查询。邀请链接由创建者主动分享，v1 不做频率限制。
 
 ---
 
@@ -156,7 +159,7 @@ exports.main = async ({ action, payload }, context) => {
 
 权限：同家庭成员可读；本人可删除自己（退出家庭）。
 
-冗余说明：`nickName` / `avatarUrl` 在用户更新微信信息后不自动同步（v1 接受这个限制）。
+冗余说明：`nickName` / `avatarUrl` 在 `user.init` 时随 `users` 表同步更新。历史账单中的 `participants[].nickName` 冻结在记账时点，不追溯更新。
 
 ---
 
@@ -344,8 +347,9 @@ throw err
 **init 流程**：
 1. `cloud.getWXContext()` 获取 `openid`。
 2. `users.where({ openid }).get()` 查询是否已存在。
-3. 存在 → 返回现有记录；不存在 → `users.add(...)` 新建。
-4. 若 `familyId` 非空，调用 `family.getInfo` 验证家庭是否仍存在：
+3. 存在 → 更新昵称/头像（如有变化），返回现有记录；不存在 → `users.add(...)` 新建。
+4. 若用户有 `familyId`，同步更新 `members` 表中 `(familyId, openid)` 匹配记录的 `nickName` / `avatarUrl` 冗余字段。
+5. 若 `familyId` 非空，调用 `family.getInfo` 验证家庭是否仍存在：
    - 家庭存在 → 一并返回家庭信息和成员列表（减少启动时的请求次数）。
    - 家庭不存在（已解散或数据异常）→ 清空该用户的 `familyId`（`users.update({ familyId: null })`），按「无家庭」逻辑返回，前端跳转至创建/加入家庭页。
 
@@ -356,7 +360,7 @@ throw err
 | action | 说明 |
 |--------|------|
 | `create` | 创建家庭，写 families + members，更新 users.familyId |
-| `getByFamilyId` | 通过 familyId 查询家庭信息（含成员列表），落地页使用，**无需登录态**；云函数侧限制同一设备每分钟最多调用 5 次 |
+| `getByFamilyId` | 通过 familyId 查询家庭信息（含成员列表），落地页使用，**无需登录态** |
 | `join` | 加入家庭，写 members，更新 users.familyId，触发推送 |
 | `updateName` | 修改家庭名称（仅创建者） |
 | `leave` | 退出家庭（**仅非创建者**），删除 members 记录，清空 users.familyId |
@@ -366,13 +370,16 @@ throw err
 
 **create 流程**：
 1. 验证用户无 `familyId`（v1 不允许多家庭）。
-2. 事务写入：`families.add` → `members.add` → `users.update({ familyId })`。
+2. 若 `users` 中不存在该 openid 的记录（如 `user.init` 未成功执行），自动写入一条 users 记录（nickName/avatarUrl 为空）。
+3. 事务写入：`families.add` → `members.add` → `users.update({ familyId })`。
 
 **join 流程**：
 1. 验证用户无 `familyId`。
 2. 验证家庭存在。
-3. 事务写入：`members.add` → `users.update({ familyId })`。`members` 集合对 `(familyId, openid)` 建立唯一索引；若写入时触发重复键错误（幂等场景，如网络重试），捕获该错误并返回成功，不抛出异常。
-4. 往 `events` 写入 `{ type: 'member_joined', payload: { nickName } }`，并执行过期清理（见 §2.6）。在线成员通过 watch 收到通知；离线成员通过下次启动的本地存储对比补偿（见 §4.2）。
+3. 若 `users` 中不存在该 openid 的记录，自动写入一条 users 记录。
+4. 幂等处理：先查询是否已是成员（`members.where({ familyId, openid }).get()`），已存在则返回 `{ alreadyMember: true }`，不重复写入。
+5. 非幂等场景：`members.add` → `users.update({ familyId })`。
+6. 往 `events` 写入 `{ type: 'member_joined', payload: { nickName } }`，并执行过期清理（见 §2.6）。在线成员通过 watch 收到通知；离线成员通过下次启动的本地存储对比补偿（见 §4.2）。
 
 **leave 流程**：
 1. 验证调用者**不是** `families.creatorOpenid`（若是则返回错误「创建者不可退出家庭，如需离开请解散家庭」）。
@@ -492,6 +499,7 @@ function findPendingPeriods(bills, settlements, targetOpenid, currency, now, per
 | action | 说明 |
 |--------|------|
 | `create` | 新建账单，校验参数，计算尾差，写 bills |
+| `get` | 按 ID 查询单条账单（只读，不做权限校验） |
 | `update` | 更新账单（记账人或家庭创建者）；若 `amount` 或 `participants` 有变化，云函数必须重新计算各参与人 `share` 及尾差，逻辑与 `create` 相同 |
 | `delete` | 删除账单（记账人或家庭创建者） |
 | `list` | 拉取指定时间范围 + 币种的账单列表（分页，pageSize=20） |
@@ -512,6 +520,7 @@ function findPendingPeriods(bills, settlements, targetOpenid, currency, now, per
 | action | 说明 |
 |--------|------|
 | `create` | 新建结账记录，校验参数和周期约束 |
+| `get` | 按 ID 查询单条结账记录（只读，不做权限校验） |
 | `update` | 更新结账记录 |
 | `delete` | 删除结账记录 |
 | `list` | 拉取指定结账周期范围内指定币种的全量结账列表（不分页，按 settlingPeriodEnd 排序） |
@@ -541,7 +550,28 @@ function findPendingPeriods(bills, settlements, targetOpenid, currency, now, per
 
 ---
 
-### 3.6 ledger（账本聚合）
+### 3.7 admin（数据库初始化）
+
+| action | 说明 |
+|--------|------|
+| `initDB` | 一键初始化云数据库集合和索引 |
+
+**initDB 流程**：
+1. 调用 `db.createCollection()` 创建 7 个集合：`users`、`families`、`members`、`bills`、`settlements`、`categories`、`events`。
+2. 已存在的集合跳过（errCode `-502005`）。
+3. 调用 `db.collection().createIndex()` 建立 5 个复合索引：
+   - `categories`：`(familyId, name)` 唯一索引
+   - `members`：`(familyId, openid)` 唯一索引
+   - `bills`：`(familyId, currency, recordedAt)` 复合索引
+   - `settlements`：`(familyId, currency, settlingPeriodStart, settlingPeriodEnd)` 复合索引
+   - `events`：`(expireAt)` TTL 索引
+4. 已存在的索引用 try/catch 包裹，创建失败不影响后续。
+
+> 部署云函数后调用一次即可就绪，避免手动在控制台逐个创建集合和索引。
+
+---
+
+### 3.8 ledger（账本聚合）
 
 | action | 说明 |
 |--------|------|
@@ -665,6 +695,7 @@ for (let i = 0; i < subPeriods.length; i++) {
 {
   totalIncome: number,
   totalExpense: number,
+  totalCount: number,         // 当前周期内账单+结账记录总数，前端直接用于「明细 X 笔」
   memberBalances: [{ openid, nickName, balance }],  // balance 单位：分，正=盈，负=亏
   settlementSuggestions: [{ fromOpenid, toOpenid, amount }],
   canSettle: boolean,
@@ -791,7 +822,7 @@ const watcher = db.collection('events')
 
 ### 5.1 封装规范
 
-所有云函数调用统一封装，统一处理 loading、错误提示、重试：
+所有云函数调用统一封装，统一处理错误提示：
 
 ```js
 // utils/cloud.js
@@ -813,6 +844,8 @@ async function call(action, payload = {}) {
   }
 }
 ```
+
+> `call()` 不内置 `wx.showLoading`，各页面根据自身需求自行控制 loading 状态（骨架屏、按钮 loading 态、下拉刷新等）。
 
 ---
 
@@ -1043,7 +1076,7 @@ db.watch 回调（bills/settlements 变化）→ 防抖 1500ms 后重新拉取 l
 
 ### 7.3 `getByFamilyId` 的已知隐私边界
 
-`family.getByFamilyId` 无需登录态即可返回家庭名称及所有成员的昵称、头像。任何持有邀请链接的人均可查询。v1 接受这个边界，通过云函数侧频率限制（同一 IP 每分钟最多 10 次）缓解批量探测风险。邀请链接无撤销机制，这是 v1 的已知局限。
+`family.getByFamilyId` 无需登录态即可返回家庭名称及所有成员的昵称、头像。任何持有邀请链接的人均可查询。v1 接受这个边界，不做频率限制。邀请链接无撤销机制，这是 v1 的已知局限。
 
 ---
 

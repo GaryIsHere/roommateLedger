@@ -18,6 +18,7 @@ const handlers = {
   'bill.update':         require('./handlers/bill').update,
   'bill.delete':         require('./handlers/bill').delete,
   'bill.list':           require('./handlers/bill').list,
+  'bill.canEditParticipants': require('./handlers/bill').canEditParticipants,
   'settlement.create':   require('./handlers/settlement').create,
   'settlement.get':      require('./handlers/settlement').get,
   'settlement.update':   require('./handlers/settlement').update,

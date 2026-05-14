@@ -100,6 +100,21 @@ exports.update = async (payload, context) => {
   const newAmount = amount !== undefined ? amount : bill.amount;
 
   if (amount !== undefined || participants !== undefined) {
+    if (participants !== undefined) {
+      const settlementCount = await db.collection('settlements')
+        .where({
+          familyId: bill.familyId,
+          currency: currency !== undefined ? currency : bill.currency,
+          settlingPeriodStart: _.lte(bill.recordedAt),
+          settlingPeriodEnd: _.gte(bill.recordedAt)
+        })
+        .limit(1)
+        .count();
+      if (settlementCount.total > 0) {
+        throw { code: 4016, message: '该账单已有结账记录，不可修改分担人' };
+      }
+    }
+
     updates.amount = newAmount;
     const perShare = Math.floor(newAmount / newParticipants.length);
     const remainder = newAmount - perShare * newParticipants.length;
@@ -144,6 +159,37 @@ exports.get = async (payload) => {
   const res = await db.collection('bills').doc(billId).get();
   if (!res.data) throw { code: 4004, message: '账单不存在' };
   return { bill: res.data };
+};
+
+exports.canEditParticipants = async (payload) => {
+  const { billId } = payload;
+  if (!billId) throw { code: 5000, message: '缺少 billId' };
+
+  const billRes = await db.collection('bills').doc(billId).get();
+  if (!billRes.data) throw { code: 4004, message: '账单不存在' };
+
+  const bill = billRes.data;
+
+  const settlementCount = await db.collection('settlements')
+    .where({
+      familyId: bill.familyId,
+      currency: bill.currency,
+      settlingPeriodStart: _.lte(bill.recordedAt),
+      settlingPeriodEnd: _.gte(bill.recordedAt)
+    })
+    .limit(1)
+    .count();
+
+  const membersRes = await db.collection('members').where({ familyId: bill.familyId }).get();
+
+  return {
+    canEditParticipants: settlementCount.total === 0,
+    members: membersRes.data.map(m => ({
+      openid: m.openid,
+      nickName: m.nickName,
+      avatarUrl: m.avatarUrl
+    }))
+  };
 };
 
 exports.list = async (payload) => {
