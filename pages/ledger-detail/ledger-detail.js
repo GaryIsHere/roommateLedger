@@ -40,20 +40,25 @@ Page({
         })
       ]);
 
+      const members = (getApp().globalData.familyInfo && getApp().globalData.familyInfo.members) || [];
+      const nickMap = {};
+      members.forEach(m => { nickMap[m.openid] = m.nickName; });
+
       const billItems = (billsRes.bills || []).map(b => ({
         ...b, _type: 'bill', _key: 'b' + b._id,
         amountDisplay: formatAmount(b.amount).replace('¥', ''),
         timeStr: this.formatTime(b.recordedAt),
-        participants: (b.participants || []).map(p => ({ ...p, shareDisplay: formatAmount(p.share).replace('¥', '') }))
+        recorderNickName: nickMap[b.recorderOpenid] || b.recorderNickName,
+        participants: (b.participants || []).map(p => ({ ...p, nickName: nickMap[p.openid] || p.nickName, shareDisplay: formatAmount(p.share).replace('¥', '') }))
       }));
 
       const settleItems = (settleRes.settlements || []).map(s => ({
         ...s, _type: 'settlement', _key: 's' + s._id,
         periodLabel: formatPeriodLabel(s.settlingPeriodType, s.settlingPeriodStart),
         recordedTimeStr: this.formatTime(s.recordedAt),
-        transfers: (s.transfers || []).map(t => {
-          return { ...t, amountDisplay: formatAmount(t.amount).replace('¥', '') };
-        })
+        transfers: (s.transfers || []).map(t => ({
+          ...t, fromNickName: nickMap[t.fromOpenid] || t.fromNickName, toNickName: nickMap[t.toOpenid] || t.toNickName, amountDisplay: formatAmount(t.amount).replace('¥', '')
+        }))
       }));
 
       const allItems = [...billItems, ...settleItems];

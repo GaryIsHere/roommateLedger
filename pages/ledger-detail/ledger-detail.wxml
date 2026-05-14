@@ -15,11 +15,11 @@
           <text class="card-amount {{item.type === 'expense' ? 'text-expense' : 'text-income'}}">
             {{item.type === 'expense' ? '-' : '+'}}{{item.amountDisplay}}
           </text>
-          <text class="card-recorder">由 {{item.recorderNickName}} 记录</text>
+          <text class="card-recorder">由 {{item.recorderNickName || '微信用户（可以在"我的"页面更新昵称）'}} 记录</text>
         </view>
         <view class="card-bottom">
           <text class="card-parts" wx:for="{{item.participants}}" wx:key="openid" wx:for-item="p">
-            {{p.nickName}}: {{p.shareDisplay}}
+            {{p.nickName || '微信用户（可以在"我的"页面更新昵称）'}}: {{p.shareDisplay}}
           </text>
         </view>
       </view>
@@ -33,7 +33,7 @@
         </view>
         <view class="card-body">
           <text class="transfer-line" wx:for="{{item.transfers}}" wx:key="*this">
-            {{item.fromName}} → {{item.toName}} {{item.amountDisplay}}
+            {{item.fromNickName || '微信用户（可以在"我的"页面更新昵称）'}} → {{item.toNickName || '微信用户（可以在"我的"页面更新昵称）'}} {{item.amountDisplay}}
           </text>
         </view>
         <view class="card-bottom">

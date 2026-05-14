@@ -22,4 +22,4 @@
 .confirm-body { display: flex; flex-direction: column; gap: 24rpx; }
 .confirm-text { font-size: var(--font-sm); color: var(--color-muted); text-align: center; }
 .confirm-btns { display: flex; gap: 16rpx; }
-.btn--cancel { flex: 1; height: 80rpx; line-height: 80rpx; background: #F0F0F5; color: var(--color-primary); }
+.btn--cancel { flex: 1; height: 80rpx; line-height: 80rpx; background: var(--color-bg-secondary); color: var(--color-primary); }

@@ -1,8 +1,5 @@
 <view class="page">
   <view class="logo-area">
-    <view class="logo-placeholder">
-      <text class="logo-text">imnot</text>
-    </view>
     <text class="subtitle">室友账，一起算</text>
   </view>
   <view class="loading-dots">

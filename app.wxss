@@ -1,18 +1,23 @@
 /* 全局 CSS 变量 */
 page {
-  --color-primary: #1A1A2E;
+  --color-primary: #FD760D;
+  --color-primary-light: #FEECD6;
+  --color-primary-dark: #D45E00;
+  --color-text: #1A1A2E;
   --color-expense: #E63946;
   --color-income: #2DC653;
-  --color-bg: #F5F5F7;
+  --color-bg: #FBF9F6;
+  --color-bg-secondary: #F0EDEA;
   --color-card: #FFFFFF;
   --color-muted: #8E8E93;
-  --color-border: #E5E7EB;
+  --color-border: #E8E4DF;
 
   --font-lg: 36rpx;
   --font-title: 32rpx;
   --font-body: 28rpx;
   --font-sm: 24rpx;
 
+  --page-top: 48rpx;
   --spacing-page: 32rpx;
   --spacing-card: 24rpx;
   --radius: 16rpx;
@@ -24,7 +29,7 @@ page {
   box-sizing: border-box;
   font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', sans-serif;
   font-size: var(--font-body);
-  color: var(--color-primary);
+  color: var(--color-text);
   background-color: var(--color-bg);
 }
 

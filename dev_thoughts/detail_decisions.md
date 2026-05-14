@@ -148,3 +148,116 @@ Rationale: 避免开发者手动在控制台逐个创建集合和索引；部署
 Context: 最初设计只有 bill.list（分页）和 settlement.list（全量），缺少按 ID 查单条的接口。详情页面临数据获取问题
 Decision: 新增 `bill.get(billId)` 和 `settlement.get(settlementId)`，直接调用 `db.collection.doc(id).get()` 返回单条记录。不做权限校验（详情页只读展示，权限在修改/删除时校验）
 Rationale: 比 URL 参数序列化方案更可靠——不受 2KB 限制、不需要 encodeURIComponent 编解码、数据不会被截断、页面刷新后也能正常加载
+
+---
+
+## 阶段 6 · 联调修复 · 2026-05-13
+
+### Decision 1: family.create / family.join 用户缺失时自动创建
+
+Context: `app.js` 的 `initUser()` catch 分支跳转 family-setup 后不会重试 `user.init`。若 `user.init` 在 users 集合创建前执行失败，后续 `family.create` 查不到用户即抛"用户不存在"
+
+Decision: `family.create` 和 `family.join` 中，`users.where({ openid }).get()` 返回空时，自动写入一条 users 记录（nickName/avatarUrl 为空），然后重新查询并继续。不再抛"用户不存在"错误
+
+Rationale: 防御性修复——`user.init` 依赖外部调用时机，而 `family.create`/`family.join` 是用户主动操作，此时补救用户记录比抛错更合理
+
+### Decision 2: 新建分类确认按钮的 disabled 判定从 WXML 移到 JS
+
+Context: record.wxml 中确认按钮 `disabled="{{!newCategoryName.trim()}}"`，模拟器中填写文字后按钮仍灰色不可点击
+
+Decision: 在 `onCatNameInput` 中用 JS 计算 `canCreateCategory = !!val.trim()`，`showAddCategory` 时重置为 `false`，WXML 改为 `disabled="{{!canCreateCategory}}"`
+
+Rationale: 微信小程序 WXML 模板表达式对 String.prototype 方法（如 `.trim()`）的求值兼容性不稳定，JS 端计算更可靠
+
+### Decision 3: bottom-sheet 内 input 高度显式指定
+
+Context: bottom-sheet 中新建分类的 `<input>` 文字被纵向截断，上下各遮住一半
+
+Decision: `.cat-input` 补充 `height: 80rpx; line-height: 40rpx`，配合已有 `padding: 20rpx` 使文本在 40rpx 行高内垂直居中，总输入框高度 80rpx
+
+Rationale: 小程序 `<input>` 在 `scroll-view` 内高度计算行为不一致，显式设 height 避免被 scroll-view 压缩
+
+### Decision 4: 记账后表单分类重置为空
+
+Context: 原设计文档要求"性质回到上次选择"，但实际使用中连续记账时保留上次分类会导致误记
+Decision: `resetForm()` 中将 `categoryId` 重置为空字符串，而非保留上次选择
+Rationale: 用户反馈——每次记账后分类应重置，避免连续记账时忘记切换分类
+
+### Decision 5: UI 文案 "性质" → "类别"
+
+Context: 用户反馈"性质"不够直观
+Decision: record.wxml 和 bill-edit.wxml 中表单标签从"性质"改为"类别"
+Rationale: "类别"更贴近日常用语，对用户更友好
+
+### Decision 6: ledger.summary 子周期补 _billCount 字段
+
+Context: 前端 ledger.js 中 `billCount` 从 `subPeriod._billCount` 求和，但后端未返回此字段，导致账本页"明细 0 笔"始终显示 0
+Decision: 后端 ledger.summary 中每个 subPeriod 新增 `_billCount: bucket.bills.length + bucket.settlements.length`
+Rationale: 前端已有求和逻辑，后端补齐数据即可，最小改动
+
+### Decision 7: selectCategory / toggleMember 未触发 canSubmit 重算
+
+Context: `updateCanSubmit()` 只在 `onKeyboardChange()` 和 `resetForm()` 中被调用，用户选择分类或切换分担人后 `canSubmit` 不更新，按钮始终灰色
+Decision: 在 `selectCategory()` 和 `toggleMember()` 末尾追加 `this.updateCanSubmit()` 调用
+Rationale: 遗漏——这两个交互都会改变提交前置条件，必须触发重新判定
+
+### Decision 8: family-setup 页面简化
+
+Context: "扫码 / 链接加入"按钮无 bindtap 事件，点击无反应，且设计上加入家庭通过分享卡片被动触发，无需主动操作按钮
+Decision: 移除该按钮，仅保留"+ 创建一个家庭"主按钮，下方文案改为"你也可以让室友分享邀请给你，加入ta已经创建好的家庭"
+Rationale: 消除无功能按钮的困惑；文案改为自然语言引导，说明加入方式即可
+
+### Decision 9: 页面顶部间距统一为 CSS 变量
+
+Context: family-setup 和 invite 页面的 `.page` 顶部 padding 硬编码为 `80rpx`，在不同机型上适配不佳
+Decision: app.wxss 新增 `--page-top: 48rpx` 变量，两页面改用 `var(--page-top)` 替代硬编码值
+Rationale: 统一管理页面顶部间距，后续可按需从 JS 动态改写此变量实现更精细的适配
+
+### Decision 10: 各表单 input 高度与行高统一
+
+Context: family-setup 家庭名称输入框占位文字偏高、family-manage 底部 Sheet 内编辑名称的输入框拥挤。最初尝试对 family-setup 的无边框下划线输入框用纯 padding 方案（`padding: 28rpx 0`，无 height/line-height），结果更差——输入文字完全不可见、部分机型上 label 覆盖 input 区域
+Decision: **所有** WeChat `<input>` 组件都必须显式设置 `height` 和 `line-height`，无论是否有边框。family-setup `.name-input`：`height: 72rpx; line-height: 72rpx; padding: 0`；family-manage `.name-input`：`height: 88rpx; line-height: 40rpx; padding: 24rpx`
+Rationale: WeChat `<input>` 是原生组件，不遵循 Web 盒模型。没有显式 height 时，原生渲染区域可能塌缩为零或极小值，导致文本被 clip、元素被相邻元素覆盖。纯 padding 方案在 Web 上可行，在小程序原生组件上不可靠。所有 input 统一走 height+line-height 方案
+
+### Decision 11: 账本明细计数改用 totalCount 直接取值
+
+Context: 阶段 6 Decision 6 在云函数子周期中加了 `_billCount`，前端从子周期求和。但用户反馈仍显示 0 笔
+Decision: 云函数 `ledger.summary` 返回顶层新增 `totalCount: allBills.length + settlementsInPeriod.length`，前端直接读取 `summary.totalCount`，不再遍历子周期累加
+Rationale: 子周期分桶求和即使逻辑正确也引入了不必要的间接层；顶层直接给出总笔数更简单可靠
+
+### Decision 13: createCategory 未触发 canSubmit 重算
+
+Context: 新家庭无分类，用户需通过 `+` 新建分类。`createCategory()` 中 `setData({ categoryId })` 后未调用 `updateCanSubmit()`，导致 `canSubmit` 保持为 `false`，按钮不可点击。切换收支类型后再从列表选择分类时走 `selectCategory()`（含 `updateCanSubmit()`），按钮才可点
+
+Decision: 在 `createCategory()` 的 `setData({ categoryId })` 之后追加 `this.updateCanSubmit()`
+
+Rationale: 与 Decision 7 同类问题——改变提交前置条件的操作必须触发 `updateCanSubmit()` 重算
+
+### Decision 12: 编辑账单页支持币种切换
+
+Context: bill-edit 页面币种字段显示为静态文本，用户无法修改币种
+Decision: bill-edit 页复用 record 页的币种选择模式——币种行可点击弹出 bottom-sheet 选择器，展示 7 种常用币种（CNY/USD/EUR/JPY/GBP/HKD/KRW），选中后更新 amount-display 的货币符号和表单的 currency 值。后端 bill.update 已支持 currency 字段更新
+Rationale: 用户可能记错币种需要修改；复用 record 页的 CURRENCIES 常量和交互模式保持一致性
+
+## 阶段 7 · 联调修复补充 · 2026-05-14
+
+### Decision 14: 昵称/头像更新同步到 members 表
+
+Context: 用户空昵称创建家庭后记账，账单详情页分担区域显示 `: 71.80`（昵称为空）。根因是 `mine.js` 设置昵称后只更新了 `app.globalData`，没有回写后端，且 `members` 集合的冗余昵称只在 `family.create`/`family.join` 时写入，永不更新。
+
+Decision: `user.init` 中更新 `users` 表昵称/头像时，同步更新 `members` 表中 `(familyId, openid)` 匹配的记录。`mine.js` 的 `onChooseAvatar` 和 `onNickBlur` 中新增 `call('user.init', ...)` 调用。
+
+Rationale: `members.nickName` 是冗余字段，应跟随权威源 `users` 同步变更。历史账单中的 `participants[].nickName` 不追溯更新（冻结在记账时点，设计如此）。
+
+---
+
+## 阶段 8 · 配色优化 · 2026-05-14
+
+### Decision 1: 主色从 Logo 提取，全面替换深蓝黑
+
+Context: Logo 主色为暖橙 `#FD760D`，但前端设计文档和实际 CSS 变量中 `--color-primary` 为 `#1A1A2E`（深蓝黑），两者毫无关联
+
+Decision: `--color-primary` 改为 `#FD760D`（Logo 橙），新增 `--color-text: #1A1A2E` 用于正文、`--color-primary-light: #FEECD6`（浅橙背景）、`--color-primary-dark: #D45E00`（按下态）。`--color-bg` 从 `#F5F5F7`（冷灰）改为 `#FBF9F6`（暖白），`--color-border` 从 `#E5E7EB` 改为 `#E8E4DF`（暖调灰），新增 `--color-bg-secondary: #F0EDEA` 替代 `#F0F0F5`（冷灰次级背景）
+
+Rationale: 品牌一致性——Logo 主色即 App 主色是设计基本原则。暖色 Logo 需要暖色背景体系支撑，冷灰背景会让橙色显得突兀
+

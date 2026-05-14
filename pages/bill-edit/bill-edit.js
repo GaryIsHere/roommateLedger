@@ -1,10 +1,21 @@
 const { call } = require('../../utils/cloud');
 const { yuanToFen } = require('../../utils/time');
 
+const CURRENCIES = [
+  { code: 'CNY', symbol: '¥', label: '人民币' },
+  { code: 'USD', symbol: '$', label: '美元' },
+  { code: 'EUR', symbol: '€', label: '欧元' },
+  { code: 'JPY', symbol: '¥', label: '日元' },
+  { code: 'GBP', symbol: '£', label: '英镑' },
+  { code: 'HKD', symbol: 'HK$', label: '港币' },
+  { code: 'KRW', symbol: '₩', label: '韩元' }
+];
+
 Page({
   data: {
-    billId: '', type: 'expense', amount: '', amountRaw: '', currency: 'CNY', currencySymbol: '¥',
-    categoryId: '', categories: [], note: '', keyboardVisible: false, saving: false
+    billId: '', type: 'expense', amount: '', amountRaw: '', currency: 'CNY', currencySymbol: '¥', currencyLabel: '人民币 (CNY)',
+    categoryId: '', categories: [], note: '', keyboardVisible: false, saving: false,
+    currencySheetVisible: false, currencies: CURRENCIES
   },
 
   onLoad(options) {
@@ -12,9 +23,10 @@ Page({
     if (options.data) {
       try {
         const bill = JSON.parse(decodeURIComponent(options.data));
+        const cur = CURRENCIES.find(c => c.code === bill.currency) || CURRENCIES[0];
         this.setData({
           type: bill.type, amount: this.fenToDisp(bill.amount), amountRaw: this.fenToDisp(bill.amount),
-          currency: bill.currency, currencySymbol: this.getSymbol(bill.currency),
+          currency: bill.currency, currencySymbol: cur.symbol, currencyLabel: cur.label + ' (' + cur.code + ')',
           categoryId: bill.categoryId, note: bill.note || ''
         });
       } catch (e) { /* ignore */ }
@@ -23,7 +35,6 @@ Page({
   },
 
   fenToDisp(fen) { return (fen / 100).toFixed(2); },
-  getSymbol(c) { const m = { CNY: '¥', USD: '$', EUR: '€', JPY: '¥', GBP: '£', HKD: 'HK$', KRW: '₩' }; return m[c] || '¥'; },
 
   async loadCategories() {
     try {
@@ -39,6 +50,20 @@ Page({
   showKeyboard() { this.setData({ keyboardVisible: true }); },
   hideKeyboard() { this.setData({ keyboardVisible: false }); },
   onKeyboardChange(e) { this.setData({ amount: e.detail.value, amountRaw: e.detail.value }); },
+
+  showCurrencySheet() { this.setData({ currencySheetVisible: true }); },
+  hideCurrencySheet() { this.setData({ currencySheetVisible: false }); },
+
+  selectCurrency(e) {
+    const code = e.currentTarget.dataset.code;
+    const cur = CURRENCIES.find(c => c.code === code);
+    this.setData({
+      currency: code,
+      currencySymbol: cur.symbol,
+      currencyLabel: cur.label + ' (' + code + ')',
+      currencySheetVisible: false
+    });
+  },
 
   async save() {
     const amount = parseFloat(this.data.amount) || 0;

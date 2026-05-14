@@ -5,7 +5,9 @@ const CURRENCIES = [
   { code: 'USD', symbol: '$', label: '美元' },
   { code: 'EUR', symbol: '€', label: '欧元' },
   { code: 'JPY', symbol: '¥', label: '日元' },
-  { code: 'GBP', symbol: '£', label: '英镑' }
+  { code: 'GBP', symbol: '£', label: '英镑' },
+  { code: 'HKD', symbol: 'HK$', label: '港币' },
+  { code: 'KRW', symbol: '₩', label: '韩元' }
 ];
 
 Page({
@@ -37,18 +39,20 @@ Page({
     if (dc) this.setData({ defaultCurrency: dc });
   },
 
-  onChooseAvatar(e) {
+  async onChooseAvatar(e) {
     const { avatarUrl } = e.detail;
     this.setData({ avatarUrl });
     getApp().globalData.userInfo.avatarUrl = avatarUrl;
+    try { await call('user.init', { avatarUrl }); } catch (e) { /* ignore */ }
   },
 
   onNickInput(e) { this.setData({ nickName: e.detail.value }); },
 
-  onNickBlur(e) {
+  async onNickBlur(e) {
     const nickName = e.detail.value;
     if (nickName) {
       getApp().globalData.userInfo.nickName = nickName;
+      try { await call('user.init', { nickName }); } catch (e) { /* ignore */ }
     }
   },
 

@@ -19,8 +19,13 @@ Page({
       const myOpenid = app.globalData.userInfo.openid;
       const creatorOpenid = app.globalData.familyInfo ? app.globalData.familyInfo.family.creatorOpenid : null;
 
+      const members = (app.globalData.familyInfo && app.globalData.familyInfo.members) || [];
+      const nickMap = {};
+      members.forEach(m => { nickMap[m.openid] = m.nickName; });
+
       const participants = (bill.participants || []).map((p, i) => ({
         ...p,
+        nickName: nickMap[p.openid] || p.nickName,
         shareDisplay: formatAmount(p.share).replace('¥', ''),
         _hasRemainder: i === 0
       }));
@@ -29,7 +34,7 @@ Page({
       const timeStr = d.getUTCFullYear() + '-' + String(d.getUTCMonth() + 1).padStart(2, '0') + '-' + String(d.getUTCDate()).padStart(2, '0') + ' ' + String(d.getUTCHours()).padStart(2, '0') + ':' + String(d.getUTCMinutes()).padStart(2, '0');
 
       this.setData({
-        bill: { ...bill, participants },
+        bill: { ...bill, participants, recorderNickName: nickMap[bill.recorderOpenid] || bill.recorderNickName },
         amountDisplay: formatAmount(bill.amount || 0).replace('¥', ''),
         timeStr,
         canEdit: bill.recorderOpenid === myOpenid || creatorOpenid === myOpenid,

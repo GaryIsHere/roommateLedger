@@ -101,9 +101,6 @@ Page({
         }))
       }));
 
-      let billCount = 0;
-      for (const sp of subPeriods) billCount += (sp._billCount || 0);
-
       this.setData({
         summary: { ...summary, subPeriods, settlementSuggestions: suggestionNames },
         memberBalances,
@@ -112,7 +109,7 @@ Page({
         isFullySettled: summary.isFullySettled,
         totalExpenseDisplay: formatAmount(summary.totalExpense || 0),
         totalIncomeDisplay: formatAmount(summary.totalIncome || 0),
-        billCount,
+        billCount: summary.totalCount || 0,
         currentPeriodTitle: formatPeriodLabel(this.data.periodType, start),
         members
       });

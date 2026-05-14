@@ -2,12 +2,25 @@
   "permissions": {
     "allow": [
       "WebSearch",
+      "WebFetch",
       "Bash(Get-ChildItem -Recurse -Depth 3 C:\\\\Dev\\\\imnotheonlyone)",
       "Bash(Select-Object Mode, FullName)",
       "Bash(git init *)",
       "Bash(git config *)",
       "Bash(git add *)",
-      "Bash(git commit *)"
+      "Bash(git commit *)",
+      "Bash(npm install *)",
+      "Bash(Get-Content *)",
+      "Bash(awk 'NR==156{printf \"%s\", $0}' \"C:/Dev/imnotheonlyone/pages/record/record.js\")",
+      "Bash(Get-ChildItem -Path \"C:\\\\Dev\\\\imnotheonlyone\\\\pages\" -Recurse)",
+      "Bash(Select-Object FullName)",
+      "Bash(Get-ChildItem -Path \"C:\\\\Dev\\\\imnotheonlyone\" -Filter \"*Logo*\")",
+      "Bash(Select-Object Name, Length, LastWriteTime)",
+      "PowerShell($f = Get-Item \"C:\\\\Dev\\\\imnotheonlyone\\\\室友_家庭记账小程序Logo设计.png\"; Write-Output \"Size: $\\($f.Length\\) bytes\"; Write-Output \"LastModified: $\\($f.LastWriteTime\\)\")",
+      "PowerShell(Add-Type -AssemblyName System.Drawing; foreach \\($f in @\\('record.png','record-active.png','ledger.png','ledger-active.png','mine.png','mine-active.png'\\)\\) { $p = \"C:\\\\Dev\\\\imnotheonlyone\\\\icons\\\\$f\"; $b = [System.Drawing.Bitmap]::FromFile\\($p\\); $c = $b.GetPixel\\(40, 40\\); Write-Output \"$f : R=$\\($c.R\\) G=$\\($c.G\\) B=$\\($c.B\\) A=$\\($c.A\\)\"; $b.Dispose\\(\\) })",
+      "PowerShell(Copy-Item *)",
+      "Bash(Select-String \"private\")",
+      "Bash(git reset *)"
     ]
   }
 }

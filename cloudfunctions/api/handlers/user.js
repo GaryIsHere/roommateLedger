@@ -43,6 +43,11 @@ exports.init = async (payload, context) => {
     await db.collection('users').doc(user._id).update({ data: updates });
     if (payload.nickName) user.nickName = payload.nickName;
     if (payload.avatarUrl) user.avatarUrl = payload.avatarUrl;
+
+    // 同步更新 members 表中的冗余昵称/头像
+    if (user.familyId) {
+      await db.collection('members').where({ familyId: user.familyId, openid: OPENID }).update({ data: updates });
+    }
   }
 
   return {

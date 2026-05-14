@@ -34,6 +34,7 @@ Page({
     currencySheetVisible: false,
     addCategoryVisible: false,
     newCategoryName: '',
+    canCreateCategory: false,
     creatingCategory: false,
     submitting: false,
     canSubmit: false,
@@ -80,6 +81,7 @@ Page({
     if (checkedCount === 0) return;
     this.setData({ memberChecks: checks });
     this.calcPerPerson();
+    this.updateCanSubmit();
   },
 
   calcPerPerson() {
@@ -113,6 +115,7 @@ Page({
 
   selectCategory(e) {
     this.setData({ categoryId: e.currentTarget.dataset.id });
+    this.updateCanSubmit();
   },
 
   showKeyboard() {
@@ -153,10 +156,13 @@ Page({
     });
   },
 
-  showAddCategory() { this.setData({ addCategoryVisible: true, newCategoryName: '' }); },
+  showAddCategory() { this.setData({ addCategoryVisible: true, newCategoryName: '', canCreateCategory: false }); },
   hideAddCategory() { this.setData({ addCategoryVisible: false }); },
 
-  onCatNameInput(e) { this.setData({ newCategoryName: e.detail.value }); },
+  onCatNameInput(e) {
+    const val = e.detail.value;
+    this.setData({ newCategoryName: val, canCreateCategory: !!val.trim() });
+  },
 
   async createCategory() {
     const name = this.data.newCategoryName.trim();
@@ -169,6 +175,7 @@ Page({
       this.setData({ categories: cats, addCategoryVisible: false });
       this.filterCategories();
       this.setData({ categoryId: data.categoryId });
+      this.updateCanSubmit();
     } catch (e) {
       wx.showToast({ title: e.message, icon: 'none' });
     }
@@ -210,9 +217,8 @@ Page({
   },
 
   resetForm() {
-    const lastCategoryId = this.data.categoryId;
     this.setData({
-      amount: '', amountRaw: '', note: '', categoryId: lastCategoryId, keyboardVisible: false
+      amount: '', amountRaw: '', note: '', categoryId: '', keyboardVisible: false
     });
     this.initMemberChecks(this.data.members);
     this.updateCanSubmit();

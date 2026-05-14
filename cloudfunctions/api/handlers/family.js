@@ -20,8 +20,13 @@ exports.create = async (payload, context) => {
   if (!name || !name.trim()) throw { code: 5000, message: '家庭名称不可为空' };
   if (name.length > 20) throw { code: 5000, message: '家庭名称不超过20字' };
 
-  const userRes = await db.collection('users').where({ openid: OPENID }).get();
-  if (userRes.data.length === 0) throw { code: 5000, message: '用户不存在' };
+  let userRes = await db.collection('users').where({ openid: OPENID }).get();
+  if (userRes.data.length === 0) {
+    await db.collection('users').add({
+      data: { openid: OPENID, nickName: '', avatarUrl: '', familyId: null, createdAt: Date.now() }
+    });
+    userRes = await db.collection('users').where({ openid: OPENID }).get();
+  }
   const user = userRes.data[0];
   if (user.familyId) throw { code: 4012, message: '你已有家庭，v1不支持多家庭' };
 
@@ -70,8 +75,13 @@ exports.join = async (payload, context) => {
   const { familyId } = payload;
   if (!familyId) throw { code: 5000, message: '缺少 familyId' };
 
-  const userRes = await db.collection('users').where({ openid: OPENID }).get();
-  if (userRes.data.length === 0) throw { code: 5000, message: '用户不存在' };
+  let userRes = await db.collection('users').where({ openid: OPENID }).get();
+  if (userRes.data.length === 0) {
+    await db.collection('users').add({
+      data: { openid: OPENID, nickName: '', avatarUrl: '', familyId: null, createdAt: Date.now() }
+    });
+    userRes = await db.collection('users').where({ openid: OPENID }).get();
+  }
   const user = userRes.data[0];
   if (user.familyId) throw { code: 4012, message: '你已有家庭，v1不支持多家庭' };
 

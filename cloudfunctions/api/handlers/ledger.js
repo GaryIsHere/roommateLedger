@@ -221,7 +221,8 @@ exports.summary = async (payload) => {
       hasActivity,
       isOngoing: sp.end >= Date.now(),
       memberBalances: subMemberBalances,
-      status: deriveSubPeriodStatus(bucket, sp)
+      status: deriveSubPeriodStatus(bucket, sp),
+      _billCount: bucket.bills.length + bucket.settlements.length
     };
   });
 
@@ -265,6 +266,7 @@ exports.summary = async (payload) => {
     anyAncestorFullySettled,
     anyAncestorPartiallySettled,
     hasActivity,
+    totalCount: allBills.length + settlementsInPeriod.length,
     subPeriods: subPeriodResults
   };
 };

@@ -34,7 +34,7 @@
 
       <!-- 分类 -->
       <view class="form-row form-row--col">
-        <text class="form-label">性质</text>
+        <text class="form-label">类别</text>
         <scroll-view class="category-scroll" scroll-x enhanced show-scrollbar="{{false}}">
           <view class="category-tag {{item._id === categoryId ? 'category-tag--active' : ''}}" wx:for="{{filteredCategories}}" wx:key="_id" bindtap="selectCategory" data-id="{{item._id}}">{{item.name}}</view>
           <view class="category-tag category-tag--add" bindtap="showAddCategory">+</view>
@@ -97,7 +97,7 @@
   <bottom-sheet show="{{addCategoryVisible}}" title="新建分类" bind:close="hideAddCategory">
     <view class="add-cat-form">
       <input class="cat-input" placeholder="分类名称（最多10字）" value="{{newCategoryName}}" bindinput="onCatNameInput" maxlength="10"/>
-      <button class="btn btn--primary btn--sm" bindtap="createCategory" loading="{{creatingCategory}}" disabled="{{!newCategoryName.trim()}}">确认</button>
+      <button class="btn btn--primary btn--sm" bindtap="createCategory" loading="{{creatingCategory}}" disabled="{{!canCreateCategory}}">确认</button>
     </view>
   </bottom-sheet>
 </view>

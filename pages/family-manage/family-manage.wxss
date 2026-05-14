@@ -20,7 +20,7 @@
 .danger-action { color: var(--color-expense); font-size: var(--font-body); text-align: center; padding: 12rpx 0; }
 
 .edit-form { display: flex; flex-direction: column; gap: 24rpx; }
-.name-input { border: 2rpx solid var(--color-border); border-radius: 12rpx; padding: 20rpx; font-size: var(--font-body); }
+.name-input { border: 2rpx solid var(--color-border); border-radius: 12rpx; padding: 24rpx; font-size: var(--font-body); height: 88rpx; line-height: 40rpx; }
 .btn { border-radius: var(--radius); font-size: var(--font-body); font-weight: var(--font-weight-medium); }
 .btn--primary { background: var(--color-primary); color: #FFF; }
 .btn--sm { width: 100%; height: 80rpx; line-height: 80rpx; }
@@ -28,7 +28,7 @@
 .confirm-body { display: flex; flex-direction: column; gap: 24rpx; }
 .confirm-text { font-size: var(--font-sm); color: var(--color-muted); text-align: center; }
 .confirm-btns { display: flex; gap: 16rpx; }
-.btn--cancel { flex: 1; height: 80rpx; line-height: 80rpx; background: #F0F0F5; color: var(--color-primary); }
+.btn--cancel { flex: 1; height: 80rpx; line-height: 80rpx; background: var(--color-bg-secondary); color: var(--color-primary); }
 .btn--danger { flex: 1; height: 80rpx; line-height: 80rpx; background: var(--color-expense); color: #FFF; }
 
 .mem-kick { color: var(--color-expense); font-size: var(--font-sm); padding: 8rpx 16rpx; }

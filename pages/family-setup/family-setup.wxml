@@ -4,8 +4,7 @@
   <block wx:if="{{!showCreate}}">
     <view class="actions">
       <button class="btn btn--primary" bindtap="showCreateForm">+ 创建一个家庭</button>
-      <button class="btn btn--secondary">扫码 / 链接加入</button>
-      <text class="hint-text">让室友分享邀请卡片给你，点击即可加入</text>
+      <text class="hint-text">你也可以让室友分享邀请给你，加入ta已经创建好的家庭</text>
     </view>
   </block>
 
