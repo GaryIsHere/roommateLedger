@@ -7,7 +7,6 @@
 - 项目的核心设计理念和顶层思考 → `@dev_thoughts/core_idea.md`
 - 项目的前端设计文档 → `@dev_thoughts/frontend_design.md`
 - 项目的技术架构设计文档 → `@dev_thoughts/backend_design.md`
-- 项目实际开发过程中可能存在的细节问题的 Q&A → `@dev_thoughts/dev_qa.md`，注意该文档已停止维护，应以实际代码为准
 - 项目实际开发过程中的相关决策 → `@dev_thoughts/detail_decisions.md`
 
 ## 目录结构
@@ -63,8 +62,7 @@
     ├── core_idea.md               ← 核心设计理念
     ├── frontend_design.md         ← 前端设计文档
     ├── backend_design.md          ← 后端架构设计文档
-    ├── detail_decisions.md        ← 开发决策记录
-    └── dev_qa.md                  ← 开发 Q&A
+    └── detail_decisions.md        ← 开发决策记录
 ```
 
 ## 页面导航关系

@@ -636,6 +636,10 @@ function findPendingPeriods(bills, settlements, targetOpenid, currency, now, per
 | week | day × 7 |
 | day | 无子周期，subPeriods 为空数组 |
 
+**「月」视图下跨月周的归属规则**：当 week 子周期跨越月份边界时（如 4月28日周一 ~ 5月4日周日），按该周的中间点（`weekStart + 3.5天`）落在哪个月份来归属——等同于 ISO 8601 的周四归属规则（一周中大多数天在哪个月，该周就属于哪个月）。计算时使用 UTC+8 时区。实现位于 `getSubPeriods` 函数的 `case 'month'` 分支。
+
+> **已知 bug**：守卫条件 `effectiveEnd > parentEnd` 使用了严格大于，但 `effectiveEnd` 已被 `Math.min(weekEnd, parentEnd)` 裁剪为 `parentEnd`，两者相等时条件为 `false`，导致跨月周的中点判断从未实际触发。应改为在裁剪前检查 `weekEnd > parentEnd`。
+
 **单次遍历分桶**（O(n)，避免对每个子周期重复遍历 bills）：
 
 在步骤 2、3 遍历 bills 和 settlements 时，同步将每条记录分配到对应的子周期桶，不在子周期计算阶段重新遍历：
