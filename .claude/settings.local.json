@@ -20,7 +20,9 @@
       "PowerShell(Add-Type -AssemblyName System.Drawing; foreach \\($f in @\\('record.png','record-active.png','ledger.png','ledger-active.png','mine.png','mine-active.png'\\)\\) { $p = \"C:\\\\Dev\\\\imnotheonlyone\\\\icons\\\\$f\"; $b = [System.Drawing.Bitmap]::FromFile\\($p\\); $c = $b.GetPixel\\(40, 40\\); Write-Output \"$f : R=$\\($c.R\\) G=$\\($c.G\\) B=$\\($c.B\\) A=$\\($c.A\\)\"; $b.Dispose\\(\\) })",
       "PowerShell(Copy-Item *)",
       "Bash(Select-String \"private\")",
-      "Bash(git reset *)"
+      "Bash(git reset *)",
+      "Bash(git rm *)",
+      "Bash(node *)"
     ]
   }
 }

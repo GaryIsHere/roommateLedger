@@ -26,7 +26,7 @@
     <input class="note-input" placeholder="选填" value="{{note}}" bindinput="onNoteInput"/>
   </view>
 
-  <button class="btn-submit" bindtap="submit" loading="{{submitting}}" disabled="{{!canSubmit}}">记好了</button>
+  <button class="btn-submit" bindtap="submit" loading="{{submitting}}" disabled="{{!canSubmit}}">{{isEditMode ? '保存修改' : '记一笔'}}</button>
 
   <!-- 成员选择器 -->
   <bottom-sheet show="{{pickerVisible}}" title="{{pickerTitle}}" bind:close="hidePicker">

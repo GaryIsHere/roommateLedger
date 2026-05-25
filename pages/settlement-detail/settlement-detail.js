@@ -29,7 +29,7 @@ Page({
 
       this.setData({
         settlement: { ...s, transfers },
-        periodLabel: formatPeriodLabel(s.settlingPeriodType, s.settlingPeriodStart),
+        periodLabel: formatPeriodLabel(s.settlingPeriodType, s.settlingPeriodStart, s.settlingPeriodEnd),
         timeStr,
         canEdit: s.recorderOpenid === myOpenid || creatorOpenid === myOpenid,
         loading: false
@@ -38,6 +38,10 @@ Page({
       wx.showToast({ title: e.message || '加载失败', icon: 'none' });
       this.setData({ loading: false });
     }
+  },
+
+  editSettle() {
+    wx.navigateTo({ url: '/pages/settlement-form/settlement-form?settlementId=' + this.settlementId });
   },
 
   confirmDelete() { this.setData({ deleteVisible: true }); },

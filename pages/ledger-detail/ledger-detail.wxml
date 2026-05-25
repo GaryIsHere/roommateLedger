@@ -9,18 +9,16 @@
         <view class="card-top">
           <text class="card-tag">{{item.categoryName || '账单'}}</text>
           <text class="card-time">{{item.timeStr}}</text>
-          <view class="card-menu" wx:if="{{item.recorderOpenid === myOpenid || isCreator}}" catchtap="showMenu" data-id="{{item._id}}" data-type="bill">···</view>
+          <view class="card-menu" wx:if="{{item.recorderOpenid === myOpenid || item.payerOpenid === myOpenid || isCreator}}" catchtap="showMenu" data-id="{{item._id}}" data-type="bill">···</view>
         </view>
         <view class="card-body">
-          <text class="card-amount {{item.type === 'expense' ? 'text-expense' : 'text-income'}}">
-            {{item.type === 'expense' ? '-' : '+'}}{{item.amountDisplay}}
+          <text class="card-amount {{item.type === 'expense' ? 'text-expense' : 'text-income'}}">{{item.type === 'expense' ? '-' : '+'}}{{item.amountDisplay}}
           </text>
-          <text class="card-recorder">由 {{item.recorderNickName || '微信用户（可以在"我的"页面更新昵称）'}} 记录</text>
+          <text class="card-recorder" wx:if="{{item.payerOpenid && item.payerOpenid !== item.recorderOpenid}}">由 {{item.payerNickName || item.recorderNickName || '微信用户'}} {{item.type === 'expense' ? '支付' : '收入'}}，由 {{item.recorderNickName || '微信用户'}} 记账</text>
+          <text class="card-recorder" wx:else>由 {{item.recorderNickName || '微信用户（可以在"我的"页面更新昵称）'}} {{item.type === 'expense' ? '支付' : '收入'}}并记账</text>
         </view>
         <view class="card-bottom">
-          <text class="card-parts" wx:for="{{item.participants}}" wx:key="openid" wx:for-item="p">
-            {{p.nickName || '微信用户（可以在"我的"页面更新昵称）'}}: {{p.shareDisplay}}
-          </text>
+          <text class="card-parts" wx:for="{{item.participants}}" wx:key="openid" wx:for-item="p">{{p.nickName || '微信用户（可以在"我的"页面更新昵称）'}} 分摊: {{p.shareDisplay}}</text>
         </view>
       </view>
 
@@ -52,9 +50,19 @@
 
   <!-- 操作菜单 -->
   <bottom-sheet show="{{menuVisible}}" title="操作" bind:close="hideMenu">
-    <view class="menu-actions">
-      <view class="menu-action" bindtap="editItem">编辑</view>
-      <view class="menu-action menu-action--danger" bindtap="deleteItem">删除</view>
+    <view class="confirm-body">
+      <button class="btn btn--outline" bindtap="editItem">编辑</button>
+      <button class="btn btn--danger" bindtap="confirmDelete">删除</button>
+    </view>
+  </bottom-sheet>
+
+  <!-- 删除确认弹窗 -->
+  <bottom-sheet show="{{deleteConfirmVisible}}" title="确认删除？" bind:close="hideDeleteConfirm">
+    <view class="confirm-body">
+      <view class="confirm-btns">
+        <button class="btn btn--cancel" bindtap="hideDeleteConfirm">取消</button>
+        <button class="btn btn--danger" bindtap="deleteItem">确认删除</button>
+      </view>
     </view>
   </bottom-sheet>
 </view>

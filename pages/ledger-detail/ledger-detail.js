@@ -6,7 +6,8 @@ Page({
     familyId: '', currency: '', periodStart: 0, periodEnd: 0,
     items: [], loading: false, page: 1, hasMore: true,
     myOpenid: '', isCreator: false,
-    menuVisible: false, menuTargetId: '', menuTargetType: ''
+    menuVisible: false, menuTargetId: '', menuTargetType: '',
+    deleteConfirmVisible: false, deleteTargetId: '', deleteTargetType: ''
   },
 
   onLoad(options) {
@@ -21,6 +22,13 @@ Page({
     if (app.globalData.familyInfo) {
       this.setData({ isCreator: app.globalData.familyInfo.family.creatorOpenid === this.data.myOpenid });
     }
+    this._initialLoad = true;
+    this.loadData();
+  },
+
+  onShow() {
+    if (this._initialLoad) { this._initialLoad = false; return; }
+    this.setData({ page: 1, items: [], hasMore: true });
     this.loadData();
   },
 
@@ -54,7 +62,7 @@ Page({
 
       const settleItems = (settleRes.settlements || []).map(s => ({
         ...s, _type: 'settlement', _key: 's' + s._id,
-        periodLabel: formatPeriodLabel(s.settlingPeriodType, s.settlingPeriodStart),
+        periodLabel: formatPeriodLabel(s.settlingPeriodType, s.settlingPeriodStart, s.settlingPeriodEnd),
         recordedTimeStr: this.formatTime(s.recordedAt),
         transfers: (s.transfers || []).map(t => ({
           ...t, fromNickName: nickMap[t.fromOpenid] || t.fromNickName, toNickName: nickMap[t.toOpenid] || t.toNickName, amountDisplay: formatAmount(t.amount).replace('¥', '')
@@ -103,9 +111,9 @@ Page({
   hideMenu() { this.setData({ menuVisible: false }); },
 
   editItem() {
-    this.hideMenu();
     const id = this.data.menuTargetId;
     const type = this.data.menuTargetType;
+    this.hideMenu();
     if (type === 'bill') {
       wx.navigateTo({ url: '/pages/bill-edit/bill-edit?id=' + id });
     } else {
@@ -113,9 +121,16 @@ Page({
     }
   },
 
+  confirmDelete() {
+    this.setData({ menuVisible: false, deleteConfirmVisible: true, deleteTargetId: this.data.menuTargetId, deleteTargetType: this.data.menuTargetType });
+  },
+
+  hideDeleteConfirm() { this.setData({ deleteConfirmVisible: false }); },
+
   async deleteItem() {
-    const id = this.data.menuTargetId;
-    const type = this.data.menuTargetType;
+    const id = this.data.deleteTargetId;
+    const type = this.data.deleteTargetType;
+    this.hideDeleteConfirm();
     try {
       if (type === 'bill') {
         await call('bill.delete', { billId: id });
@@ -127,6 +142,5 @@ Page({
     } catch (e) {
       wx.showToast({ title: e.message, icon: 'none' });
     }
-    this.hideMenu();
   }
 });

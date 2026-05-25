@@ -23,12 +23,14 @@ exports.create = async (payload, context) => {
   if (!amount || amount <= 0 || amount > 99999999) throw { code: 5000, message: '金额范围 0.01 ~ 999999.99' };
   if (!currency) throw { code: 5000, message: '缺少币种' };
   if (!participants || participants.length === 0) throw { code: 5000, message: '至少1个分担人' };
-  if (!categoryId) throw { code: 5000, message: '缺少分类' };
 
-  // 验证分类
-  const catRes = await db.collection('categories').doc(categoryId).get();
-  if (!catRes.data || catRes.data.disabled || catRes.data.familyId !== familyId) {
-    throw { code: 5000, message: '分类无效或已禁用' };
+  let categoryName = '未分类';
+  if (categoryId) {
+    const catRes = await db.collection('categories').doc(categoryId).get();
+    if (!catRes.data || catRes.data.disabled || catRes.data.familyId !== familyId) {
+      throw { code: 5000, message: '分类无效或已禁用' };
+    }
+    categoryName = catRes.data.name;
   }
 
   const now = Date.now();
@@ -46,6 +48,9 @@ exports.create = async (payload, context) => {
 
   const recorderOpenid = payload.recorderOpenid || OPENID;
   const recorderNickName = payload.recorderNickName || '';
+  const payerOpenid = payload.payerOpenid || recorderOpenid;
+  const payerNickName = payload.payerNickName || recorderNickName;
+  const payerAvatarUrl = payload.payerAvatarUrl || '';
 
   const bill = {
     familyId,
@@ -53,17 +58,27 @@ exports.create = async (payload, context) => {
     amount,
     currency,
     categoryId,
-    categoryName: catRes.data.name,
+    categoryName,
     participants: participantsWithShare,
     recorderOpenid,
     recorderNickName,
+    payerOpenid,
+    payerNickName,
+    payerAvatarUrl,
     note: note || '',
     recordedAt: now,
     createdAt: now
   };
 
   const res = await db.collection('bills').add({ data: bill });
-  await writeEvent(familyId, 'bill_created', OPENID, { billId: res._id, recorderNickName });
+  await writeEvent(familyId, 'bill_created', OPENID, {
+    billId: res._id,
+    recorderNickName,
+    amount,
+    currency,
+    categoryName,
+    type
+  });
 
   return { billId: res._id };
 };
@@ -79,22 +94,47 @@ exports.update = async (payload, context) => {
   const familyRes = await db.collection('families').doc(bill.familyId).get();
   const creatorOpenid = familyRes.data ? familyRes.data.creatorOpenid : null;
 
-  if (bill.recorderOpenid !== OPENID && creatorOpenid !== OPENID) {
-    throw { code: 4001, message: '仅记账人或创建者可修改' };
+  const billPayerOpenid = bill.payerOpenid || null;
+  if (bill.recorderOpenid !== OPENID && creatorOpenid !== OPENID && billPayerOpenid !== OPENID) {
+    throw { code: 4001, message: '仅记账人、付款人或创建者可修改' };
   }
 
   const updates = { updatedAt: Date.now() };
   if (type !== undefined) updates.type = type;
   if (currency !== undefined) updates.currency = currency;
   if (categoryId !== undefined) {
-    const catRes = await db.collection('categories').doc(categoryId).get();
-    if (!catRes.data || catRes.data.disabled || catRes.data.familyId !== bill.familyId) {
-      throw { code: 5000, message: '分类无效' };
+    if (categoryId) {
+      const catRes = await db.collection('categories').doc(categoryId).get();
+      if (!catRes.data || catRes.data.disabled || catRes.data.familyId !== bill.familyId) {
+        throw { code: 5000, message: '分类无效' };
+      }
+      updates.categoryId = categoryId;
+      updates.categoryName = catRes.data.name;
+    } else {
+      updates.categoryId = '';
+      updates.categoryName = '未分类';
     }
-    updates.categoryId = categoryId;
-    updates.categoryName = catRes.data.name;
   }
   if (note !== undefined) updates.note = note;
+
+  const { payerOpenid, payerNickName, payerAvatarUrl } = payload;
+  if (payerOpenid !== undefined || payerNickName !== undefined || payerAvatarUrl !== undefined) {
+    const payerSettlementCount = await db.collection('settlements')
+      .where({
+        familyId: bill.familyId,
+        currency: currency !== undefined ? currency : bill.currency,
+        settlingPeriodStart: _.lte(bill.recordedAt),
+        settlingPeriodEnd: _.gte(bill.recordedAt)
+      })
+      .limit(1)
+      .count();
+    if (payerSettlementCount.total > 0) {
+      throw { code: 4016, message: '该账单已有结账记录，不可修改付款人' };
+    }
+    if (payerOpenid !== undefined) updates.payerOpenid = payerOpenid;
+    if (payerNickName !== undefined) updates.payerNickName = payerNickName;
+    if (payerAvatarUrl !== undefined) updates.payerAvatarUrl = payerAvatarUrl;
+  }
 
   const newParticipants = participants || bill.participants;
   const newAmount = amount !== undefined ? amount : bill.amount;
@@ -143,8 +183,9 @@ exports.delete = async (payload, context) => {
   const familyRes = await db.collection('families').doc(bill.familyId).get();
   const creatorOpenid = familyRes.data ? familyRes.data.creatorOpenid : null;
 
-  if (bill.recorderOpenid !== OPENID && creatorOpenid !== OPENID) {
-    throw { code: 4001, message: '仅记账人或创建者可删除' };
+  const deleteBillPayerOpenid = bill.payerOpenid || null;
+  if (bill.recorderOpenid !== OPENID && creatorOpenid !== OPENID && deleteBillPayerOpenid !== OPENID) {
+    throw { code: 4001, message: '仅记账人、付款人或创建者可删除' };
   }
 
   await db.collection('bills').doc(billId).remove();

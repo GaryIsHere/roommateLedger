@@ -1,9 +1,9 @@
 <view class="page">
   <view class="cat-list">
-    <view class="cat-row" wx:for="{{categories}}" wx:key="_id">
-      <text class="cat-handle">≡</text>
+    <view class="cat-row {{dragIndex === index ? 'cat-row--dragging' : ''}}" wx:for="{{categories}}" wx:key="_id">
+      <text class="cat-handle" bindtouchstart="onHandleStart" catchtouchmove="onHandleMove" bindtouchend="onHandleEnd" data-index="{{index}}">≡</text>
       <text class="cat-name">{{item.name}}</text>
-      <text class="cat-del" bindtap="deleteCat" data-id="{{item._id}}" data-name="{{item.name}}">删除</text>
+      <text class="cat-del" bindtap="confirmDeleteCat" data-id="{{item._id}}" data-name="{{item.name}}">删除</text>
     </view>
   </view>
 
@@ -11,8 +11,18 @@
     <text class="add-text">+ 新建</text>
   </view>
 
+  <!-- 删除确认弹窗 -->
+  <bottom-sheet show="{{deleteConfirmVisible}}" title="删除分类？" bind:close="hideDeleteConfirm">
+    <view class="confirm-body">
+      <view class="confirm-btns">
+        <button class="btn btn--cancel" bindtap="hideDeleteConfirm">取消</button>
+        <button class="btn btn--danger" bindtap="deleteCat">确认删除</button>
+      </view>
+    </view>
+  </bottom-sheet>
+
   <!-- 新建分类 -->
-  <bottom-sheet show="{{addVisible}}" title="新建分类" bind:close="hideAdd">
+  <bottom-sheet show="{{addVisible}}" title="新建分类" bind:close="hideAdd" scrollable="{{false}}">
     <view class="add-form">
       <input class="cat-input" placeholder="分类名称（最多10字）" value="{{newName}}" bindinput="onNameInput" maxlength="10"/>
       <button class="btn btn--primary btn--sm" bindtap="createCategory" loading="{{creating}}">确认</button>

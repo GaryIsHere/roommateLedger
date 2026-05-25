@@ -1,8 +1,15 @@
 const { call } = require('../../utils/cloud');
-const { yuanToFen } = require('../../utils/time');
+const { yuanToFen, formatPeriodLabel } = require('../../utils/time');
+
+const CURRENCIES = [
+  { code: 'CNY', symbol: '¥' }, { code: 'USD', symbol: '$' }, { code: 'EUR', symbol: '€' },
+  { code: 'JPY', symbol: '¥' }, { code: 'GBP', symbol: '£' }, { code: 'HKD', symbol: 'HK$' }
+];
 
 Page({
   data: {
+    isEditMode: false,
+    settlementId: '',
     periodType: '', periodStart: 0, periodEnd: 0, periodLabel: '', currency: 'CNY', currencySymbol: '¥',
     transfers: [], note: '', submitting: false, canSubmit: false,
     members: [],
@@ -10,6 +17,17 @@ Page({
   },
 
   onLoad(options) {
+    const app = getApp();
+    if (app.globalData.familyInfo) {
+      this.setData({ members: app.globalData.familyInfo.members });
+    }
+
+    if (options.settlementId) {
+      this.setData({ isEditMode: true, settlementId: options.settlementId });
+      this.loadExisting(options.settlementId);
+      return;
+    }
+
     this.setData({
       periodType: options.periodType,
       periodStart: parseInt(options.periodStart),
@@ -19,12 +37,6 @@ Page({
       currencySymbol: options.currencySymbol
     });
 
-    const app = getApp();
-    if (app.globalData.familyInfo) {
-      this.setData({ members: app.globalData.familyInfo.members });
-    }
-
-    // 如果有 settlementSuggestions 从参数传入
     if (options.suggestions) {
       try {
         const sug = JSON.parse(decodeURIComponent(options.suggestions));
@@ -37,6 +49,35 @@ Page({
       this.setData({ transfers: [{ fromOpenid: '', fromNickName: '', toOpenid: '', toNickName: '', amount: 0, amountDisplay: '' }] });
     }
     this.updateCanSubmit();
+  },
+
+  async loadExisting(settlementId) {
+    try {
+      const data = await call('settlement.get', { settlementId });
+      const s = data.settlement;
+      const cur = CURRENCIES.find(c => c.code === s.currency) || { symbol: '' };
+      const members = this.data.members;
+      const nickMap = {};
+      members.forEach(m => { nickMap[m.openid] = m.nickName; });
+      const transfers = (s.transfers || []).map(t => ({
+        fromOpenid: t.fromOpenid, fromNickName: nickMap[t.fromOpenid] || t.fromNickName || '',
+        toOpenid: t.toOpenid, toNickName: nickMap[t.toOpenid] || t.toNickName || '',
+        amount: t.amount, amountDisplay: (t.amount / 100).toFixed(2)
+      }));
+      this.setData({
+        periodType: s.settlingPeriodType,
+        periodStart: s.settlingPeriodStart,
+        periodEnd: s.settlingPeriodEnd,
+        periodLabel: formatPeriodLabel(s.settlingPeriodType, s.settlingPeriodStart, s.settlingPeriodEnd),
+        currency: s.currency,
+        currencySymbol: cur.symbol,
+        transfers,
+        note: s.note || ''
+      });
+      this.updateCanSubmit();
+    } catch (e) {
+      wx.showToast({ title: e.message || '加载失败', icon: 'none' });
+    }
   },
 
   resolveNames() {
@@ -109,20 +150,29 @@ Page({
     if (!this.data.canSubmit) return;
     this.setData({ submitting: true });
     try {
-      const levelMap = { day: 0, week: 1, month: 2, quarter: 3, year: 4 };
-      await call('settlement.create', {
-        familyId: getApp().globalData.familyId,
-        settlingPeriodType: this.data.periodType,
-        settlingPeriodStart: this.data.periodStart,
-        settlingPeriodEnd: this.data.periodEnd,
-        currency: this.data.currency,
-        transfers: this.data.transfers.map(t => ({
-          fromOpenid: t.fromOpenid, fromNickName: t.fromNickName,
-          toOpenid: t.toOpenid, toNickName: t.toNickName, amount: t.amount
-        })),
-        note: this.data.note
-      });
-      wx.showToast({ title: '结账记录已保存', icon: 'success' });
+      const transfers = this.data.transfers.map(t => ({
+        fromOpenid: t.fromOpenid, fromNickName: t.fromNickName,
+        toOpenid: t.toOpenid, toNickName: t.toNickName, amount: t.amount
+      }));
+      if (this.data.isEditMode) {
+        await call('settlement.update', {
+          settlementId: this.data.settlementId,
+          transfers,
+          note: this.data.note
+        });
+        wx.showToast({ title: '已保存', icon: 'success' });
+      } else {
+        await call('settlement.create', {
+          familyId: getApp().globalData.familyId,
+          settlingPeriodType: this.data.periodType,
+          settlingPeriodStart: this.data.periodStart,
+          settlingPeriodEnd: this.data.periodEnd,
+          currency: this.data.currency,
+          transfers,
+          note: this.data.note
+        });
+        wx.showToast({ title: '结账记录已保存', icon: 'success' });
+      }
       setTimeout(() => wx.navigateBack(), 800);
     } catch (e) {
       wx.showToast({ title: e.message, icon: 'none' });

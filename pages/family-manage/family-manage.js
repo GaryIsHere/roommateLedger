@@ -5,6 +5,7 @@ Page({
     familyName: '', members: [], creatorOpenid: '', isCreator: false,
     nameEditVisible: false, newName: '',
     dissolveConfirmVisible: false, leaveConfirmVisible: false,
+    kickConfirmVisible: false,
     kickPendingVisible: false, kickTargetName: '', kickTargetOpenid: '', kickPendingCurrencies: []
   },
 
@@ -62,9 +63,17 @@ Page({
   confirmLeave() { this.setData({ leaveConfirmVisible: true }); },
   hideLeaveConfirm() { this.setData({ leaveConfirmVisible: false }); },
 
-  async kickMember(e) {
+  confirmKick(e) {
     const openid = e.currentTarget.dataset.openid;
     const name = e.currentTarget.dataset.name;
+    this.setData({ kickConfirmVisible: true, kickTargetName: name, kickTargetOpenid: openid });
+  },
+
+  hideKickConfirm() { this.setData({ kickConfirmVisible: false }); },
+
+  async kickMember() {
+    const { kickTargetOpenid: openid, kickTargetName: name } = this.data;
+    this.hideKickConfirm();
     try {
       await call('family.kickMember', { familyId: getApp().globalData.familyId, targetOpenid: openid });
       wx.showToast({ title: name + ' 已被移出家庭', icon: 'success' });
@@ -73,8 +82,6 @@ Page({
       if (err.code === 4015 && err.data) {
         this.setData({
           kickPendingVisible: true,
-          kickTargetName: name,
-          kickTargetOpenid: openid,
           kickPendingCurrencies: err.data.pendingCurrencies
         });
       } else {
@@ -84,6 +91,14 @@ Page({
   },
 
   hideKickPending() { this.setData({ kickPendingVisible: false }); },
+
+  onShareAppMessage() {
+    const familyId = getApp().globalData.familyId;
+    return {
+      title: '「' + this.data.familyName + '」邀请你一起记账',
+      path: '/pages/launch/launch?familyId=' + familyId
+    };
+  },
 
   goSettleFromKick(e) {
     const { type, start, end, currency } = e.currentTarget.dataset;

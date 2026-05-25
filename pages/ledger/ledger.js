@@ -1,5 +1,5 @@
 const { call } = require('../../utils/cloud');
-const { buildPeriodBoundary, formatPeriodLabel, formatAmount, isOngoing, fenToYuan } = require('../../utils/time');
+const { buildPeriodBoundary, formatPeriodLabel, formatPeriodRange, formatAmount, isOngoing } = require('../../utils/time');
 
 const PERIOD_TYPES = [
   { value: 'day', label: '天' },
@@ -20,13 +20,15 @@ const CURRENCIES = [
 
 Page({
   data: {
-    periodType: 'month',
+    periodType: 'week',
     currency: 'CNY',
     currencySymbol: '¥',
     periodStart: 0,
     periodEnd: 0,
-    periodLabel: '月',
+    periodLabel: '周',
     currentPeriodTitle: '',
+    currentPeriodRange: '',
+    periodHint: '',
     canPrev: true,
     canNext: false,
     totalExpenseDisplay: '¥0.00',
@@ -46,8 +48,37 @@ Page({
     currencies: CURRENCIES
   },
 
+  applyDefaultCurrency() {
+    const code = wx.getStorageSync('defaultCurrency') || 'CNY';
+    const cur = CURRENCIES.find(c => c.code === code) || CURRENCIES[0];
+    this.setData({
+      currency: cur.code,
+      currencySymbol: cur.symbol
+    });
+  },
+
+  resetToCurrentPeriod() {
+    const now = new Date();
+    const today = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0') + '-' + String(now.getDate()).padStart(2, '0');
+    const { start, end } = buildPeriodBoundary(this.data.periodType, today);
+    this.setData({ periodStart: start, periodEnd: end, now: Date.now() });
+  },
+
+  onShareAppMessage() {
+    const app = getApp();
+    return {
+      title: '一起来记账吧',
+      path: '/pages/launch/launch?familyId=' + app.globalData.familyId
+    };
+  },
+
   onShow() {
-    this.setData({ now: Date.now() });
+    if (!this._fromChild) {
+      this.applyDefaultCurrency();
+      this.resetToCurrentPeriod();
+    }
+    this._fromChild = false;
+    this.updateNavState();
     this.loadData();
   },
 
@@ -57,18 +88,12 @@ Page({
 
     const app = getApp();
     try {
-      const now = new Date();
-      const today = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0') + '-' + String(now.getDate()).padStart(2, '0');
-      const { start, end } = buildPeriodBoundary(this.data.periodType, today);
-      this.setData({ periodStart: start, periodEnd: end, now: Date.now() });
-      this.updateNavState();
-
       const summary = await call('ledger.summary', {
         familyId: app.globalData.familyId,
         currency: this.data.currency,
         periodType: this.data.periodType,
-        periodStart: start,
-        periodEnd: end
+        periodStart: this.data.periodStart,
+        periodEnd: this.data.periodEnd
       });
 
       const members = app.globalData.familyInfo ? app.globalData.familyInfo.members : [];
@@ -90,9 +115,9 @@ Page({
 
       const subPeriods = (summary.subPeriods || []).map(sp => ({
         ...sp,
-        label: formatPeriodLabel(sp.periodType, sp.periodStart),
+        label: formatPeriodLabel(sp.periodType, sp.periodStart, sp.periodEnd),
         statusLabel: {
-          ongoing: '进行中', no_activity: '无账单', settled: '已结清 ✓',
+          ongoing: '未结束', no_activity: '无账单 ✓', settled: '已结清 ✓',
           partial: '未结清', unsettled: '未结清'
         }[sp.status] || '',
         memberBalances: (sp.memberBalances || []).map(mb => ({
@@ -107,10 +132,9 @@ Page({
         settlementSuggestions: suggestionNames,
         canSettle: summary.canSettle,
         isFullySettled: summary.isFullySettled,
-        totalExpenseDisplay: formatAmount(summary.totalExpense || 0),
-        totalIncomeDisplay: formatAmount(summary.totalIncome || 0),
+        totalExpenseDisplay: formatAmount(summary.totalExpense || 0, this.data.currencySymbol),
+        totalIncomeDisplay: formatAmount(summary.totalIncome || 0, this.data.currencySymbol),
         billCount: summary.totalCount || 0,
-        currentPeriodTitle: formatPeriodLabel(this.data.periodType, start),
         members
       });
     } catch (e) {
@@ -120,28 +144,22 @@ Page({
   },
 
   updateNavState() {
+    const hintLabels = { day: '今天', week: '本周', month: '本月', quarter: '本季度', year: '本年' };
     this.setData({
       canPrev: true,
-      canNext: !isOngoing(this.data.periodEnd)
+      canNext: !isOngoing(this.data.periodEnd),
+      currentPeriodTitle: formatPeriodLabel(this.data.periodType, this.data.periodStart, this.data.periodEnd),
+      currentPeriodRange: formatPeriodRange(this.data.periodType, this.data.periodStart, this.data.periodEnd),
+      periodHint: (hintLabels[this.data.periodType] || '本期') + '结束后可结账'
     });
-    this.setData({ currentPeriodTitle: formatPeriodLabel(this.data.periodType, this.data.periodStart) });
   },
 
   goPrev() {
     if (!this.data.canPrev) return;
-    const { periodType, periodStart } = this.data;
-    let newDate;
-    switch (periodType) {
-      case 'day': newDate = new Date(periodStart - 24 * 60 * 60 * 1000); break;
-      case 'week': newDate = new Date(periodStart - 7 * 24 * 60 * 60 * 1000); break;
-      case 'month': newDate = new Date(periodStart - 2 * 24 * 60 * 60 * 1000); break;
-      case 'quarter': newDate = new Date(periodStart - 30 * 24 * 60 * 60 * 1000); break;
-      case 'year': newDate = new Date(periodStart - 2 * 30 * 24 * 60 * 60 * 1000); break;
-    }
-    const tz = '+08:00';
-    const d = new Date(newDate.getTime() + 8 * 60 * 60 * 1000);
+    const prevDay = new Date(this.data.periodStart - 24 * 60 * 60 * 1000);
+    const d = new Date(prevDay.getTime() + 8 * 60 * 60 * 1000);
     const dateStr = d.getUTCFullYear() + '-' + String(d.getUTCMonth() + 1).padStart(2, '0') + '-' + String(d.getUTCDate()).padStart(2, '0');
-    const { start, end } = buildPeriodBoundary(periodType, dateStr);
+    const { start, end } = buildPeriodBoundary(this.data.periodType, dateStr);
     this.setData({ periodStart: start, periodEnd: end });
     this.updateNavState();
     this.loadData();
@@ -149,19 +167,10 @@ Page({
 
   goNext() {
     if (!this.data.canNext) return;
-    const { periodType, periodStart } = this.data;
-    let newDate;
-    switch (periodType) {
-      case 'day': newDate = new Date(periodStart + 24 * 60 * 60 * 1000); break;
-      case 'week': newDate = new Date(periodStart + 8 * 24 * 60 * 60 * 1000); break;
-      case 'month': newDate = new Date(periodStart + 33 * 24 * 60 * 60 * 1000); break;
-      case 'quarter': newDate = new Date(periodStart + 95 * 24 * 60 * 60 * 1000); break;
-      case 'year': newDate = new Date(periodStart + 370 * 24 * 60 * 60 * 1000); break;
-    }
-    const tz = '+08:00';
-    const d = new Date(newDate.getTime() + 8 * 60 * 60 * 1000);
+    const nextDay = new Date(this.data.periodEnd + 24 * 60 * 60 * 1000);
+    const d = new Date(nextDay.getTime() + 8 * 60 * 60 * 1000);
     const dateStr = d.getUTCFullYear() + '-' + String(d.getUTCMonth() + 1).padStart(2, '0') + '-' + String(d.getUTCDate()).padStart(2, '0');
-    const { start, end } = buildPeriodBoundary(periodType, dateStr);
+    const { start, end } = buildPeriodBoundary(this.data.periodType, dateStr);
     this.setData({ periodStart: start, periodEnd: end });
     this.updateNavState();
     this.loadData();
@@ -175,10 +184,7 @@ Page({
     const ptype = PERIOD_TYPES.find(p => p.value === pt);
     if (pt === this.data.periodType) { this.hidePeriodMenu(); return; }
     this.setData({ periodType: pt, periodLabel: ptype.label, periodMenuVisible: false });
-    const now = new Date();
-    const dateStr = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0') + '-' + String(now.getDate()).padStart(2, '0');
-    const { start, end } = buildPeriodBoundary(pt, dateStr);
-    this.setData({ periodStart: start, periodEnd: end });
+    this.resetToCurrentPeriod();
     this.updateNavState();
     this.loadData();
   },
@@ -195,6 +201,10 @@ Page({
   },
 
   goSettle() {
+    this._fromChild = true;
+    const suggestions = (this.data.settlementSuggestions || []).map(s => ({
+      fromOpenid: s.fromOpenid, toOpenid: s.toOpenid, amount: s.amount
+    }));
     wx.navigateTo({
       url: '/pages/settlement-form/settlement-form?' +
         'periodType=' + this.data.periodType +
@@ -202,11 +212,13 @@ Page({
         '&periodEnd=' + this.data.periodEnd +
         '&periodLabel=' + this.data.currentPeriodTitle +
         '&currency=' + this.data.currency +
-        '&currencySymbol=' + this.data.currencySymbol
+        '&currencySymbol=' + this.data.currencySymbol +
+        '&suggestions=' + encodeURIComponent(JSON.stringify(suggestions))
     });
   },
 
   goDetail() {
+    this._fromChild = true;
     wx.navigateTo({
       url: '/pages/ledger-detail/ledger-detail?' +
         'periodStart=' + this.data.periodStart +

@@ -49,6 +49,12 @@
 }
 .keyboard__key--done:active { opacity: 0.85; }
 
+.keyboard__key--muted {
+  background: #D1D1D6;
+  color: #1C1C1E;
+}
+.keyboard__key--muted:active { background: #C7C7CC; }
+
 .keyboard__del-icon { font-size: 32rpx; }
 
 .keyboard__safe {

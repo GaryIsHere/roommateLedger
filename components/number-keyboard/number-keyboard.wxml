@@ -1,5 +1,5 @@
 <view class="keyboard {{show ? 'keyboard--visible' : ''}}" catchtouchmove="preventMove">
-  <view class="keyboard__overlay" bindtap="onClose"></view>
+  <view class="keyboard__overlay" bindtap="onOverlayTap"></view>
   <view class="keyboard__panel">
     <view class="keyboard__row">
       <view class="keyboard__key" bindtap="onKey" data-key="7">7</view>
@@ -24,7 +24,7 @@
       </view>
     </view>
     <view class="keyboard__row">
-      <view class="keyboard__key keyboard__key--done" bindtap="onClose">收起</view>
+      <view class="keyboard__key keyboard__key--done {{submitLabel ? '' : 'keyboard__key--muted'}}" bindtap="onSubmit">{{submitLabel || '收起'}}</view>
     </view>
     <view class="keyboard__safe"></view>
   </view>

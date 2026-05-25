@@ -1,5 +1,9 @@
 const cloudUtils = require('./utils/cloud');
 
+const CURRENCY_SYMBOLS = {
+  CNY: '¥', USD: '$', EUR: '€', JPY: '¥', GBP: '£', HKD: 'HK$', KRW: '₩'
+};
+
 App({
   globalData: {
     userInfo: null,
@@ -26,7 +30,12 @@ App({
       }
     });
 
+    this._readyPromise = new Promise(resolve => { this._readyResolve = resolve; });
     this.initUser();
+  },
+
+  waitForReady() {
+    return this._readyPromise;
   },
 
   async initUser() {
@@ -39,12 +48,11 @@ App({
         await this.loadFamilyData();
         this.checkKnownMembers();
         this.startWatch();
-        wx.switchTab({ url: '/pages/record/record' });
-      } else {
-        wx.navigateTo({ url: '/pages/family-setup/family-setup' });
       }
     } catch (e) {
-      wx.navigateTo({ url: '/pages/family-setup/family-setup' });
+      console.error('user.init failed:', e);
+    } finally {
+      this._readyResolve();
     }
   },
 
@@ -131,6 +139,11 @@ App({
 
     switch (type) {
       case 'bill_created':
+        if (senderOpenid === this.globalData.userInfo.openid) break;
+        this.showBillCreatedToast(doc.payload);
+        this.debouncedRefreshLedger();
+        break;
+
       case 'bill_updated':
       case 'bill_deleted':
       case 'settlement_created':
@@ -163,6 +176,18 @@ App({
       const ledgerPage = pages.find(p => p.route === 'pages/ledger/ledger');
       if (ledgerPage && ledgerPage.loadData) ledgerPage.loadData();
     }, 1500);
+  },
+
+  showBillCreatedToast(payload) {
+    const { recorderNickName, amount, currency, categoryName, type } = payload;
+    const symbol = CURRENCY_SYMBOLS[currency] || currency || '';
+    const yuan = (amount / 100).toFixed(2);
+    const typeLabel = type === 'income' ? '收入' : '支出';
+    wx.showToast({
+      title: `${recorderNickName}记了一笔账：${typeLabel}${symbol}${yuan}，${categoryName}`,
+      icon: 'none',
+      duration: 2000
+    });
   },
 
   handleSelfKicked() {

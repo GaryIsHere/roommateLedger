@@ -14,7 +14,7 @@
       <view class="mem-avatar-placeholder" wx:else></view>
       <text class="mem-name">{{item.nickName}}</text>
       <text class="mem-tag" wx:if="{{item.openid === creatorOpenid}}">我·创建者</text>
-      <text class="mem-kick" wx:if="{{isCreator && item.openid !== creatorOpenid}}" bindtap="kickMember" data-openid="{{item.openid}}" data-name="{{item.nickName}}">移出</text>
+      <text class="mem-kick" wx:if="{{isCreator && item.openid !== creatorOpenid}}" bindtap="confirmKick" data-openid="{{item.openid}}" data-name="{{item.nickName}}">移出</text>
     </view>
   </view>
 
@@ -58,6 +58,16 @@
       <view class="confirm-btns">
         <button class="btn btn--cancel" bindtap="hideLeaveConfirm">取消</button>
         <button class="btn btn--danger" bindtap="leaveFamily">确认退出</button>
+      </view>
+    </view>
+  </bottom-sheet>
+
+  <!-- 移出确认弹窗 -->
+  <bottom-sheet show="{{kickConfirmVisible}}" title="移出成员？" bind:close="hideKickConfirm">
+    <view class="confirm-body">
+      <view class="confirm-btns">
+        <button class="btn btn--cancel" bindtap="hideKickConfirm">取消</button>
+        <button class="btn btn--danger" bindtap="kickMember">确认移出</button>
       </view>
     </view>
   </bottom-sheet>

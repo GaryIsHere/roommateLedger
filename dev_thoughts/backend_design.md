@@ -247,7 +247,7 @@ AND settlingPeriodEnd   >= Q.periodEnd     // 祖先周期的终点 ≥ 当前�
 AND settlingPeriodLevel >  Q.periodLevel   // 严格更高层级，排除同层级记录
 ```
 
-用途：检测是否存在"包住"当前周期的更大粒度结账记录，决定是否禁止在当前周期发起新结账，并生成 `anyAncestorFullySettled` / `anyAncestorPartiallySettled` 标志。
+用途：检测是否存在"包住"当前周期的更大粒度结账记录，决定是否禁止在当前周期发起新结账。仅做存在性查询（`.limit(1)`），结果为布尔值 `anyAncestorSettled`，不区分完全结清 / 部分结清——按设计，祖先层级有无结账记录本身已足够决定 `canSettle`，读时重算余额代价高且所用数据有缺陷（当前子周期账单无法覆盖祖先周期全量数据）。
 
 > 两个模式的边界均为**闭区间**（`>=` / `<=`），与 `settlingPeriodStart/End` 字段定义（精确到天的首尾毫秒）保持一致，不使用开区间。实现时直接比较 UTC 毫秒整数即可，不做日期字符串转换。
 
@@ -618,27 +618,27 @@ function findPendingPeriods(bills, settlements, targetOpenid, currency, now, per
    }
    ```
    - `settlements`（纳入计算）：`settlingPeriodStart >= periodStart AND settlingPeriodEnd <= periodEnd`，`.limit(1000)`
-   - `settlements`（祖先结账检测）：`settlingPeriodStart <= periodStart AND settlingPeriodEnd >= periodEnd AND settlingPeriodLevel > 当前periodLevel`，`.limit(1000)`
+   - `settlements`（祖先结账检测）：`settlingPeriodStart <= periodStart AND settlingPeriodEnd >= periodEnd AND settlingPeriodLevel > 当前periodLevel`，`.limit(1)`，仅取存在性
 2. 遍历 bills，累计总收入 / 总支出，按**净余额逐笔计算规则**计算每人净余额，**同时按子周期分桶**（见下文子周期明细计算）。
 3. 遍历纳入的 settlements，按 transfer 调整每人净余额，同时将 settlement 分配到对应子周期桶。
 4. 对净余额列表运行**最少转账算法**，生成 `settlementSuggestions`。
 5. 从已分桶数据直接组装子周期明细（`subPeriods`，见下文）。
-6. 判断祖先结账状态（`anyAncestorFullySettled` / `anyAncestorPartiallySettled`），见下文。
+6. 存在性查询祖先结账（`anyAncestorSettled`），见下文。
 7. 返回汇总数据。
 
 **子周期明细计算（subPeriods）**：
 
-| 当前 periodType | 子周期 |
-|----------------|-------|
-| year | quarter × 4 |
-| quarter | month × 3 |
-| month | 当月实际跨越的日历周 |
-| week | day × 7 |
-| day | 无子周期，subPeriods 为空数组 |
+所有周期类型（日除外）均由完整周（周一~周日）逐级嵌套构成，不再使用自然日历月/季度/年边界：
 
-**「月」视图下跨月周的归属规则**：当 week 子周期跨越月份边界时（如 4月28日周一 ~ 5月4日周日），按该周的中间点（`weekStart + 3.5天`）落在哪个月份来归属——等同于 ISO 8601 的周四归属规则（一周中大多数天在哪个月，该周就属于哪个月）。计算时使用 UTC+8 时区。实现位于 `getSubPeriods` 函数的 `case 'month'` 分支。
+| 当前 periodType | 子周期 | 生成方式 |
+|----------------|-------|---------|
+| year | quarter × 4 | 依次计算 4 个日历季度边界（每季度 = 归属于该季度的完整月之和），clip 到年边界 |
+| quarter | month × 3 | 依次计算 3 个日历月边界（每月 = 归属于该月的完整周之和），clip 到季度边界 |
+| month | week × N | 从 periodStart 按 7 天步进至 periodEnd（月边界已对齐周一，无需裁剪） |
+| week | day × 7 | 逐天生成 |
+| day | 无子周期，subPeriods 为空数组 | — |
 
-> **已知 bug**：守卫条件 `effectiveEnd > parentEnd` 使用了严格大于，但 `effectiveEnd` 已被 `Math.min(weekEnd, parentEnd)` 裁剪为 `parentEnd`，两者相等时条件为 `false`，导致跨月周的中点判断从未实际触发。应改为在裁剪前检查 `weekEnd > parentEnd`。
+**时间模型核心规则**：周是唯一的中间构件。周归属月、月归属季度、季度归属年，均按中点（周四正午 UTC+8）落在哪个日历区间决定。所有周期边界天然对齐到周一 00:00，父子周期无缝平铺（子周期 end+1ms = 下一子周期 start），不存在跨周期重叠或残缺周期。
 
 **单次遍历分桶**（O(n)，避免对每个子周期重复遍历 bills）：
 
@@ -678,14 +678,13 @@ for (let i = 0; i < subPeriods.length; i++) {
 - `unsettled`：有 bills，无 settlements，净余额非全零
 
 **祖先结账检测**：
-- 查询满足 `settlingPeriodStart <= periodStart AND settlingPeriodEnd >= periodEnd AND settlingPeriodLevel > 当前periodLevel` 的结账记录（时间范围覆盖当前周期、且层级严格更高）。
-- `anyAncestorFullySettled`：若存在上述记录，且对应祖先周期的净余额全为零（所有 `memberBalances.balance == 0`），则为 `true`。
-- `anyAncestorPartiallySettled`：若存在上述记录，但祖先周期未完全结清，则为 `true`。
-- 前端优先级：`anyAncestorFullySettled == true` 时，判定为「已在更大周期结清」，忽略 `anyAncestorPartiallySettled`。
+- 查询满足 `settlingPeriodStart <= periodStart AND settlingPeriodEnd >= periodEnd AND settlingPeriodLevel > 当前periodLevel` 的结账记录是否存在（`.limit(1)` 存在性查询）。
+- 结果为布尔值 `anyAncestorSettled`，不区分完全结清 / 部分结清。
+- 废弃原 `anyAncestorFullySettled` / `anyAncestorPartiallySettled`：区分两态需要在读路径上对祖先周期重算余额，代价高，且所用 allBills 仅包含当前子周期账单，数据本身有缺陷；而按设计，祖先层级只要有结账记录存在，当前周期就不允许结账，重算结果对决策无影响。
 
 **canSettle 字段**：
-- `canSettle = (periodEnd < 当前时间) AND (anyAncestorFullySettled == false) AND (anyAncestorPartiallySettled == false)`
-- 周期已结束且无任何祖先周期有结账记录，才允许在本周期发起结账。
+- `canSettle = (periodEnd < 当前时间) AND hasActivity AND (anyAncestorSettled == false)`
+- 周期已结束、有账单活动、且无任何祖先周期有结账记录，才允许在本周期发起结账。
 
 **isFullySettled 字段**：
 - `isFullySettled = hasActivity AND 所有 memberBalances.balance == 0`
@@ -704,8 +703,7 @@ for (let i = 0; i < subPeriods.length; i++) {
   settlementSuggestions: [{ fromOpenid, toOpenid, amount }],
   canSettle: boolean,
   isFullySettled: boolean,
-  anyAncestorFullySettled: boolean,
-  anyAncestorPartiallySettled: boolean,
+  anyAncestorSettled: boolean,
   subPeriods: [
     {
       periodType: string,
@@ -998,7 +996,7 @@ app.globalData = {
 
 ```
 初始态
-  ├─ 输入金额 → 金额非零 → 「记好了」可点击
+  ├─ 输入金额 → 金额非零 → 「记一笔」可点击
   └─ 切换支出/入账 → 保留金额+分担人，清空分类
 
 提交中
@@ -1012,7 +1010,7 @@ app.globalData = {
 初始态（从一键结清进入）
   ├─ 结账周期由账本当前视角透传，展示于页面标题，不可修改
   ├─ 转账记录预填（可增删改）
-  └─ 所有条目满足 → 「记好了」可点击
+  └─ 所有条目满足 → 「记一笔」可点击
 
 提交校验
   ├─ 结账周期已结束 AND 无任何祖先周期结账记录 → 允许提交

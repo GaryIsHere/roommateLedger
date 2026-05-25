@@ -1,10 +1,12 @@
 .page { min-height: 100vh; background: var(--color-bg); }
 
 .profile { display: flex; flex-direction: column; align-items: center; padding: 48rpx 0 32rpx; background: #FFF; margin-bottom: 24rpx; }
-.avatar-btn { padding: 0; background: none; border: none; line-height: 1; }
-.avatar-btn::after { border: none; }
+.avatar-wrapper { position: relative; width: 120rpx; height: 120rpx; }
+.avatar-btn-overlay { position: absolute; top: 0; left: 0; width: 100%; height: 100%; opacity: 0; padding: 0; margin: 0; border: none; background: none; }
+.avatar-btn-overlay::after { border: none; }
 .avatar, .avatar-placeholder { width: 120rpx; height: 120rpx; border-radius: 50%; }
-.avatar-placeholder { background: #D1D1D6; }
+.avatar-placeholder { background: #D1D1D6; display: flex; align-items: center; justify-content: center; }
+.avatar-placeholder-icon { width: 64rpx; height: 64rpx; }
 .nickname-input { margin-top: 16rpx; font-size: var(--font-body); font-weight: var(--font-weight-medium); text-align: center; width: 300rpx; }
 
 .menu-section { background: #FFF; margin-bottom: 24rpx; }

@@ -2,7 +2,9 @@ const { call } = require('../../utils/cloud');
 
 Page({
   data: {
-    categories: [], addVisible: false, newName: '', creating: false
+    categories: [], addVisible: false, newName: '', creating: false,
+    dragIndex: -1, originIndex: -1, dragStartY: 0, rowHeight: 0,
+    deleteConfirmVisible: false, deleteCatId: '', deleteCatName: ''
   },
 
   onShow() { this.loadCategories(); },
@@ -33,9 +35,54 @@ Page({
     this.setData({ creating: false });
   },
 
-  async deleteCat(e) {
+  onHandleStart(e) {
+    const index = e.currentTarget.dataset.index;
+    const query = wx.createSelectorQuery();
+    query.select('.cat-row').boundingClientRect();
+    query.exec(res => {
+      if (res[0]) {
+        this.setData({
+          dragIndex: index,
+          originIndex: index,
+          dragStartY: e.touches[0].clientY,
+          rowHeight: res[0].height
+        });
+      }
+    });
+  },
+
+  onHandleMove(e) {
+    if (this.data.dragIndex < 0) return;
+    const distance = e.touches[0].clientY - this.data.dragStartY;
+    const offset = Math.round(distance / this.data.rowHeight);
+    const target = Math.max(0, Math.min(this.data.categories.length - 1, this.data.originIndex + offset));
+    if (target !== this.data.dragIndex) {
+      const cats = [...this.data.categories];
+      const [item] = cats.splice(this.data.dragIndex, 1);
+      cats.splice(target, 0, item);
+      this.setData({ categories: cats, dragIndex: target });
+    }
+  },
+
+  onHandleEnd() {
+    const idx = this.data.dragIndex;
+    this.setData({ dragIndex: -1, originIndex: -1 });
+    if (idx < 0) return;
+    const items = this.data.categories.map((cat, i) => ({ id: cat._id, order: i }));
+    call('category.reorder', { items }).catch(() => {});
+  },
+
+  confirmDeleteCat(e) {
     const id = e.currentTarget.dataset.id;
     const name = e.currentTarget.dataset.name;
+    this.setData({ deleteConfirmVisible: true, deleteCatId: id, deleteCatName: name });
+  },
+
+  hideDeleteConfirm() { this.setData({ deleteConfirmVisible: false }); },
+
+  async deleteCat() {
+    const { deleteCatId: id, deleteCatName: name } = this.data;
+    this.hideDeleteConfirm();
     try {
       await call('category.delete', { categoryId: id });
       wx.showToast({ title: '已删除', icon: 'success' });

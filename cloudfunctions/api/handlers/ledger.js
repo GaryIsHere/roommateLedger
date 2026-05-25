@@ -49,19 +49,14 @@ function calcNetBalance(bills, settlements, familyMembers) {
 
   for (const b of bills) {
     const I = b.type === 'expense' ? 1 : -1;
-    const payer = b.recorderOpenid;
+    const payer = b.payerOpenid || b.recorderOpenid;
 
     for (const p of b.participants) {
       if (!(p.openid in balance)) balance[p.openid] = 0;
       balance[p.openid] -= p.share * I;
     }
     if (!(payer in balance)) balance[payer] = 0;
-    const payerShare = b.participants.find(p => p.openid === payer);
-    if (payerShare) {
-      balance[payer] += I * (b.amount - payerShare.share);
-    } else {
-      balance[payer] += I * b.amount;
-    }
+    balance[payer] += I * b.amount;
   }
 
   for (const s of settlements) {
@@ -88,18 +83,13 @@ function deriveSubPeriodStatus(bucket, subPeriod) {
   const subBalance = {};
   for (const b of bucket.bills) {
     const I = b.type === 'expense' ? 1 : -1;
-    const payer = b.recorderOpenid;
+    const payer = b.payerOpenid || b.recorderOpenid;
     for (const p of b.participants) {
       if (!(p.openid in subBalance)) subBalance[p.openid] = 0;
       subBalance[p.openid] -= p.share * I;
     }
     if (!(payer in subBalance)) subBalance[payer] = 0;
-    const ps = b.participants.find(p => p.openid === payer);
-    if (ps) {
-      subBalance[payer] += I * (b.amount - ps.share);
-    } else {
-      subBalance[payer] += I * b.amount;
-    }
+    subBalance[payer] += I * b.amount;
   }
   for (const s of bucket.settlements) {
     for (const t of s.transfers) {
@@ -126,7 +116,7 @@ exports.summary = async (payload) => {
   // 并发拉取
   const billsQuery = { familyId, currency, recordedAt: _.gte(periodStart).and(_.lte(periodEnd)) };
 
-  const [allBills, settlementsInPeriod, ancestorSettlements] = await Promise.all([
+  const [allBills, settlementsInPeriod, ancestorCount] = await Promise.all([
     fetchAllBills(db, billsQuery),
     db.collection('settlements')
       .where({
@@ -147,10 +137,11 @@ exports.summary = async (payload) => {
         settlingPeriodEnd: _.gte(periodEnd),
         settlingPeriodLevel: _.gt(getPeriodLevel(periodType))
       })
-      .limit(1000)
+      .limit(1)
       .get()
-      .then(r => r.data)
+      .then(r => r.data.length)
   ]);
+  const anyAncestorSettled = ancestorCount > 0;
 
   // 总收支
   let totalIncome = 0;
@@ -187,18 +178,13 @@ exports.summary = async (payload) => {
     const subBalance = {};
     for (const b of bucket.bills) {
       const I = b.type === 'expense' ? 1 : -1;
-      const payer = b.recorderOpenid;
+      const payer = b.payerOpenid || b.recorderOpenid;
       for (const p of b.participants) {
         if (!(p.openid in subBalance)) subBalance[p.openid] = 0;
         subBalance[p.openid] -= p.share * I;
       }
       if (!(payer in subBalance)) subBalance[payer] = 0;
-      const ps = b.participants.find(p => p.openid === payer);
-      if (ps) {
-        subBalance[payer] += I * (b.amount - ps.share);
-      } else {
-        subBalance[payer] += I * b.amount;
-      }
+      subBalance[payer] += I * b.amount;
     }
     for (const s of bucket.settlements) {
       for (const t of s.transfers) {
@@ -226,29 +212,16 @@ exports.summary = async (payload) => {
     };
   });
 
-  // 祖先结账检测
-  let anyAncestorFullySettled = false;
-  let anyAncestorPartiallySettled = false;
-  for (const as of ancestorSettlements) {
-    const ancestorMembers = familyMembers;
-    const ancestorBalance = calcNetBalance(allBills.filter(b =>
-      b.recordedAt >= as.settlingPeriodStart && b.recordedAt <= as.settlingPeriodEnd
-    ), [as], ancestorMembers);
-    const allZero = Object.values(ancestorBalance).every(v => v === 0);
-    if (allZero) anyAncestorFullySettled = true;
-    else anyAncestorPartiallySettled = true;
-  }
-
   // hasActivity
   const hasActivity = allBills.length > 0 || settlementsInPeriod.length > 0;
 
   // isFullySettled
   const allBalancesZero = memberBalances.every(m => m.balance === 0);
-  const isFullySettled = hasActivity && allBalancesZero;
+  const isFullySettled = hasActivity && allBalancesZero && periodEnd < Date.now();
 
   // canSettle
   const now = Date.now();
-  const canSettle = periodEnd < now && !anyAncestorFullySettled && !anyAncestorPartiallySettled;
+  const canSettle = periodEnd < now && hasActivity && !anyAncestorSettled;
 
   // 最少转账
   const settlementSuggestions = minTransfers(memberBalances.map(m => ({
@@ -263,8 +236,7 @@ exports.summary = async (payload) => {
     settlementSuggestions,
     canSettle,
     isFullySettled,
-    anyAncestorFullySettled,
-    anyAncestorPartiallySettled,
+    anyAncestorSettled,
     hasActivity,
     totalCount: allBills.length + settlementsInPeriod.length,
     subPeriods: subPeriodResults

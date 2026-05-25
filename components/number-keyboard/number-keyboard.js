@@ -1,7 +1,8 @@
 Component({
   properties: {
     show: { type: Boolean, value: false },
-    value: { type: String, value: '' }
+    value: { type: String, value: '' },
+    submitLabel: { type: String, value: '' }
   },
 
   data: {
@@ -44,6 +45,18 @@ Component({
 
     onClose() {
       this.triggerEvent('close');
+    },
+
+    onOverlayTap() {
+      this.triggerEvent('close');
+    },
+
+    onSubmit() {
+      if (this.properties.submitLabel) {
+        this.triggerEvent('submit');
+      } else {
+        this.triggerEvent('close');
+      }
     },
 
     preventMove() {},

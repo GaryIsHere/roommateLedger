@@ -17,6 +17,7 @@ Page({
     categoryId: '', categories: [], note: '', keyboardVisible: false, saving: false,
     currencySheetVisible: false, currencies: CURRENCIES,
     canEditParticipants: false, participants: [], familyMembers: [], memberChecks: [], perPersonAmount: '',
+    payerOpenid: '', payerNickName: '', payerAvatarUrl: '',
     addCategoryVisible: false, newCategoryName: '', canCreateCategory: false, creatingCategory: false
   },
 
@@ -55,7 +56,10 @@ Page({
         currency: bill.currency, currencySymbol: cur.symbol, currencyLabel: cur.label + ' (' + cur.code + ')',
         categoryId: bill.categoryId, note: bill.note || '',
         categories, canEditParticipants: canEdit,
-        participants: bill.participants || [], familyMembers: members, memberChecks
+        participants: bill.participants || [], familyMembers: members, memberChecks,
+        payerOpenid: bill.payerOpenid || bill.recorderOpenid || '',
+        payerNickName: bill.payerNickName || bill.recorderNickName || '',
+        payerAvatarUrl: bill.payerAvatarUrl || ''
       });
       this.calcPerPerson();
     } catch (e) {
@@ -67,7 +71,10 @@ Page({
 
   // --- type / category / note ---
   switchType(e) { this.setData({ type: e.currentTarget.dataset.type, categoryId: '' }); },
-  selectCategory(e) { this.setData({ categoryId: e.currentTarget.dataset.id }); },
+  selectCategory(e) {
+    const id = e.currentTarget.dataset.id;
+    this.setData({ categoryId: this.data.categoryId === id ? '' : id });
+  },
   onNoteInput(e) { this.setData({ note: e.detail.value }); },
 
   // --- keyboard ---
@@ -88,6 +95,13 @@ Page({
       currency: code, currencySymbol: cur.symbol,
       currencyLabel: cur.label + ' (' + code + ')', currencySheetVisible: false
     });
+  },
+
+  // --- payer ---
+  selectPayer(e) {
+    if (!this.data.canEditParticipants) return;
+    const { openid, nickname, avatarurl } = e.currentTarget.dataset;
+    this.setData({ payerOpenid: openid, payerNickName: nickname, payerAvatarUrl: avatarurl });
   },
 
   // --- participants ---
@@ -149,6 +163,9 @@ Page({
         payload.participants = this.data.memberChecks
           .filter(m => m.checked)
           .map(m => ({ openid: m.openid, nickName: m.nickName, avatarUrl: m.avatarUrl }));
+        payload.payerOpenid = this.data.payerOpenid;
+        payload.payerNickName = this.data.payerNickName;
+        payload.payerAvatarUrl = this.data.payerAvatarUrl;
       }
       await call('bill.update', payload);
       wx.showToast({ title: '已更新', icon: 'success' });

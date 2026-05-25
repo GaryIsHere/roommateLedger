@@ -18,7 +18,7 @@
   </view>
 
   <view class="form-row form-row--col">
-    <text class="form-label">类别</text>
+    <text class="form-label">类别（非必选）</text>
     <scroll-view class="category-scroll" scroll-x>
       <view class="cat-tag {{item._id === categoryId ? 'cat-tag--active' : ''}}" wx:for="{{categories}}" wx:key="_id" bindtap="selectCategory" data-id="{{item._id}}">{{item.name}}</view>
       <view class="cat-tag cat-tag--add" bindtap="showAddCategory">+</view>
@@ -26,7 +26,7 @@
   </view>
 
   <view class="form-row form-row--col">
-    <text class="form-label">分担人</text>
+    <text class="form-label">分担人（至少一人）</text>
     <block wx:if="{{canEditParticipants}}">
       <scroll-view class="member-scroll" scroll-x>
         <view class="member-tag {{item.checked ? 'member-tag--active' : ''}}" wx:for="{{memberChecks}}" wx:key="openid" bindtap="toggleMember" data-openid="{{item.openid}}">
@@ -48,6 +48,32 @@
           </view>
         </view>
         <text class="lock-hint">该账单已有结账记录，不可编辑分担人</text>
+      </view>
+    </block>
+  </view>
+
+  <view class="form-row form-row--col" wx:if="{{familyMembers.length > 1}}">
+    <text class="form-label">{{type === 'expense' ? '实际付款人' : '实际收款人'}}</text>
+    <block wx:if="{{canEditParticipants}}">
+      <scroll-view class="member-scroll" scroll-x>
+        <view class="member-tag {{item.openid === payerOpenid ? 'member-tag--active' : ''}}" wx:for="{{familyMembers}}" wx:key="openid" bindtap="selectPayer" data-openid="{{item.openid}}" data-nickname="{{item.nickName}}" data-avatarurl="{{item.avatarUrl}}">
+          <image class="member-avatar-sm" src="{{item.avatarUrl}}" mode="aspectFill" wx:if="{{item.avatarUrl}}"></image>
+          <view class="member-avatar-sm member-avatar-placeholder" wx:else></view>
+          <text class="member-name-sm">{{item.nickName}}</text>
+          <view class="check-mark" wx:if="{{item.openid === payerOpenid}}">✓</view>
+        </view>
+      </scroll-view>
+    </block>
+    <block wx:else>
+      <view class="participant-locked">
+        <view class="participant-tags">
+          <view class="participant-tag">
+            <image class="member-avatar-sm" src="{{payerAvatarUrl}}" mode="aspectFill" wx:if="{{payerAvatarUrl}}"></image>
+            <view class="member-avatar-sm member-avatar-placeholder" wx:else></view>
+            <text class="member-name-sm">{{payerNickName || '未知'}}</text>
+          </view>
+        </view>
+        <text class="lock-hint">该账单已有结账记录，付款人不可修改</text>
       </view>
     </block>
   </view>

@@ -42,8 +42,19 @@ Page({
   async onChooseAvatar(e) {
     const { avatarUrl } = e.detail;
     this.setData({ avatarUrl });
-    getApp().globalData.userInfo.avatarUrl = avatarUrl;
-    try { await call('user.init', { avatarUrl }); } catch (e) { /* ignore */ }
+
+    const app = getApp();
+    let permanentUrl = avatarUrl;
+    try {
+      const openid = app.globalData.userInfo.openid;
+      const cloudPath = `avatars/${openid}.jpg`;
+      const res = await wx.cloud.uploadFile({ cloudPath, filePath: avatarUrl });
+      permanentUrl = res.fileID;
+      this.setData({ avatarUrl: permanentUrl });
+    } catch (uploadErr) { /* 上传失败则降级用临时路径 */ }
+
+    app.globalData.userInfo.avatarUrl = permanentUrl;
+    try { await call('user.init', { avatarUrl: permanentUrl }); } catch (e) { /* ignore */ }
   },
 
   onNickInput(e) { this.setData({ nickName: e.detail.value }); },

@@ -28,6 +28,9 @@ Page({
     filteredCategories: [],
     memberChecks: [],
     members: [],
+    payerOpenid: '',
+    payerNickName: '',
+    payerAvatarUrl: '',
     note: '',
     keyboardVisible: false,
     scrollInto: '',
@@ -38,17 +41,37 @@ Page({
     creatingCategory: false,
     submitting: false,
     canSubmit: false,
-    submitBtnText: '记好了',
+    submitBtnText: '记一笔',
     submitState: '',
     currencies: CURRENCIES,
-    perPersonAmount: ''
+    perPersonAmount: '',
+    keyboardSubmitLabel: ''
   },
 
   onShow() {
     this.loadData();
   },
 
+  onShareAppMessage() {
+    const app = getApp();
+    return {
+      title: '一起来记账吧',
+      path: '/pages/launch/launch?familyId=' + app.globalData.familyId
+    };
+  },
+
+  applyDefaultCurrency() {
+    const code = wx.getStorageSync('defaultCurrency') || 'CNY';
+    const cur = CURRENCIES.find(c => c.code === code) || CURRENCIES[0];
+    this.setData({
+      currency: cur.code,
+      currencySymbol: cur.symbol,
+      currencyLabel: `${cur.label} (${cur.code})`
+    });
+  },
+
   async loadData() {
+    this.applyDefaultCurrency();
     const app = getApp();
     try {
       const familyData = await call('family.getInfo', { familyId: app.globalData.familyId });
@@ -60,14 +83,20 @@ Page({
     try {
       const catData = await call('category.list', { familyId: app.globalData.familyId });
       app.globalData.categories = catData.categories.filter(c => !c.disabled);
-      this.setData({ categories: catData.categories });
+      this.setData({ categories: catData.categories.filter(c => !c.disabled) });
       this.filterCategories();
     } catch (e) { /* ignore */ }
   },
 
   initMemberChecks(members) {
     const checks = members.map(m => ({ ...m, checked: true }));
-    this.setData({ memberChecks: checks });
+    const me = getApp().globalData.userInfo;
+    this.setData({
+      memberChecks: checks,
+      payerOpenid: me ? me.openid : '',
+      payerNickName: me ? me.nickName : '',
+      payerAvatarUrl: me ? me.avatarUrl : ''
+    });
     this.calcPerPerson();
   },
 
@@ -114,8 +143,14 @@ Page({
   },
 
   selectCategory(e) {
-    this.setData({ categoryId: e.currentTarget.dataset.id });
+    const id = e.currentTarget.dataset.id;
+    this.setData({ categoryId: this.data.categoryId === id ? '' : id });
     this.updateCanSubmit();
+  },
+
+  selectPayer(e) {
+    const { openid, nickname, avatarurl } = e.currentTarget.dataset;
+    this.setData({ payerOpenid: openid, payerNickName: nickname, payerAvatarUrl: avatarurl });
   },
 
   showKeyboard() {
@@ -126,9 +161,17 @@ Page({
     this.setData({ keyboardVisible: false, scrollInto: '' });
   },
 
+  onKeyboardSubmit() {
+    this.submit();
+  },
+
   onKeyboardChange(e) {
     const val = e.detail.value;
-    this.setData({ amountRaw: val, amount: val });
+    const hasAmount = parseFloat(val) > 0;
+    this.setData({
+      amountRaw: val, amount: val,
+      keyboardSubmitLabel: hasAmount ? '提交记账' : ''
+    });
     this.calcPerPerson();
     this.updateCanSubmit();
   },
@@ -137,9 +180,8 @@ Page({
 
   updateCanSubmit() {
     const amount = parseFloat(this.data.amount) || 0;
-    const hasCategory = !!this.data.categoryId;
     const hasParticipants = this.data.memberChecks.some(m => m.checked);
-    this.setData({ canSubmit: amount > 0 && hasCategory && hasParticipants });
+    this.setData({ canSubmit: amount > 0 && hasParticipants });
   },
 
   showCurrencySheet() { this.setData({ currencySheetVisible: true }); },
@@ -193,6 +235,7 @@ Page({
     this.setData({ submitting: true });
 
     try {
+      const me = getApp().globalData.userInfo;
       await call('bill.create', {
         familyId: getApp().globalData.familyId,
         type: this.data.type,
@@ -201,14 +244,17 @@ Page({
         categoryId: this.data.categoryId,
         participants,
         note: this.data.note,
-        recorderOpenid: getApp().globalData.userInfo.openid,
-        recorderNickName: getApp().globalData.userInfo.nickName
+        recorderOpenid: me.openid,
+        recorderNickName: me.nickName,
+        payerOpenid: this.data.payerOpenid,
+        payerNickName: this.data.payerNickName,
+        payerAvatarUrl: this.data.payerAvatarUrl
       });
 
       this.setData({ submitState: 'btn-submit--done', submitBtnText: '✓ 已记录', submitting: false });
       this.resetForm();
       setTimeout(() => {
-        this.setData({ submitState: '', submitBtnText: '记好了' });
+        this.setData({ submitState: '', submitBtnText: '记一笔' });
       }, 500);
     } catch (e) {
       wx.showToast({ title: e.message, icon: 'none' });
@@ -218,7 +264,8 @@ Page({
 
   resetForm() {
     this.setData({
-      amount: '', amountRaw: '', note: '', categoryId: '', keyboardVisible: false
+      amount: '', amountRaw: '', note: '', categoryId: '', keyboardVisible: false,
+      keyboardSubmitLabel: ''
     });
     this.initMemberChecks(this.data.members);
     this.updateCanSubmit();

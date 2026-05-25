@@ -4,9 +4,12 @@
     <view class="sheet__header" wx:if="{{title}}">
       <text class="sheet__title">{{title}}</text>
     </view>
-    <scroll-view class="sheet__body" scroll-y="{{scrollable}}">
+    <scroll-view wx:if="{{scrollable}}" class="sheet__body" scroll-y>
       <slot></slot>
     </scroll-view>
+    <view wx:else class="sheet__body">
+      <slot></slot>
+    </view>
     <view class="sheet__safe"></view>
   </view>
 </view>

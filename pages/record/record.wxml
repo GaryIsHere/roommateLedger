@@ -34,7 +34,7 @@
 
       <!-- 分类 -->
       <view class="form-row form-row--col">
-        <text class="form-label">类别</text>
+        <text class="form-label">类别（非必选）</text>
         <scroll-view class="category-scroll" scroll-x enhanced show-scrollbar="{{false}}">
           <view class="category-tag {{item._id === categoryId ? 'category-tag--active' : ''}}" wx:for="{{filteredCategories}}" wx:key="_id" bindtap="selectCategory" data-id="{{item._id}}">{{item.name}}</view>
           <view class="category-tag category-tag--add" bindtap="showAddCategory">+</view>
@@ -43,7 +43,7 @@
 
       <!-- 分担人 -->
       <view class="form-row form-row--col">
-        <text class="form-label">分担人</text>
+        <text class="form-label">分担人（至少一人，默认全选）</text>
         <block wx:if="{{members.length <= 1}}">
           <view class="solo-block">
             <text class="solo-text">邀请室友后，可分摊账单</text>
@@ -63,13 +63,26 @@
         </block>
       </view>
 
+      <!-- 付款人 -->
+      <view class="form-row form-row--col" wx:if="{{members.length > 1}}">
+        <text class="form-label">{{type === 'expense' ? '实际付款人' : '实际收款人'}}（默认自己）</text>
+        <scroll-view class="member-scroll" scroll-x enhanced show-scrollbar="{{false}}">
+          <view class="member-tag {{item.openid === payerOpenid ? 'member-tag--active' : ''}}" wx:for="{{members}}" wx:key="openid" bindtap="selectPayer" data-openid="{{item.openid}}" data-nickname="{{item.nickName}}" data-avatarurl="{{item.avatarUrl}}">
+            <image class="member-avatar-sm" src="{{item.avatarUrl}}" mode="aspectFill" wx:if="{{item.avatarUrl}}"></image>
+            <view class="member-avatar-sm member-avatar-placeholder" wx:else></view>
+            <text class="member-name-sm">{{item.nickName}}</text>
+            <view class="check-mark" wx:if="{{item.openid === payerOpenid}}">✓</view>
+          </view>
+        </scroll-view>
+      </view>
+
       <!-- 备注 -->
       <view class="form-row" wx:if="{{!keyboardVisible}}">
         <text class="form-label">备注</text>
         <input class="note-input" placeholder="选填" value="{{note}}" bindinput="onNoteInput"/>
       </view>
 
-      <!-- 记好了按钮（键盘隐藏时） -->
+      <!-- 记一笔按钮（键盘隐藏时） -->
       <view class="submit-wrap" wx:if="{{!keyboardVisible}}">
         <button class="btn-submit {{submitState}}" bindtap="submit" disabled="{{!canSubmit || submitting}}">
           {{submitBtnText}}
@@ -81,7 +94,7 @@
   </scroll-view>
 
   <!-- 自定义键盘 -->
-  <number-keyboard show="{{keyboardVisible}}" value="{{amountRaw}}" bind:change="onKeyboardChange" bind:close="hideKeyboard"></number-keyboard>
+  <number-keyboard show="{{keyboardVisible}}" value="{{amountRaw}}" bind:change="onKeyboardChange" bind:close="hideKeyboard" submit-label="{{keyboardSubmitLabel}}" bind:submit="onKeyboardSubmit"></number-keyboard>
 
   <!-- 币种选择 Sheet -->
   <bottom-sheet show="{{currencySheetVisible}}" title="选择币种" bind:close="hideCurrencySheet">
