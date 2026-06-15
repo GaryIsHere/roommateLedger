@@ -1,0 +1,51 @@
+{
+  "apis": [
+    {
+      "name": "createBill",
+      "description": "记录一笔家庭账单（支出或收入），账单将自动均分给家庭所有成员",
+      "_meta": {
+        "ui": {
+          "componentPath": "components/bill-card/index"
+        }
+      },
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "amount": {
+            "type": "number",
+            "description": "金额，单位为元（正数），如 240 或 35.5"
+          },
+          "type": {
+            "type": "string",
+            "enum": ["expense", "income"],
+            "description": "账单类型：expense=支出，income=收入，未明确提及收入时默认 expense"
+          },
+          "currency": {
+            "type": "string",
+            "description": "币种代码，默认 CNY。可选值：CNY、USD、EUR、JPY、HKD、GBP、KRW"
+          },
+          "categoryName": {
+            "type": "string",
+            "description": "分类名称，如「餐饮」「交通」「娱乐」，不确定可不填"
+          },
+          "note": {
+            "type": "string",
+            "description": "备注说明，用户提到的具体描述"
+          },
+          "recordedAt": {
+            "type": "number",
+            "description": "账单发生时间，UTC 毫秒时间戳。如用户说「昨天」「上周五」需换算后传入，不填则为当前时间"
+          }
+        },
+        "required": ["amount", "type"]
+      },
+      "outputSchema": {}
+    }
+  ],
+  "components": [
+    {
+      "path": "components/bill-card/index",
+      "relatedPage": "/pages/bill-detail/bill-detail"
+    }
+  ]
+}

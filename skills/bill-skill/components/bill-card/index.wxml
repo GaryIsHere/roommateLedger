@@ -1,0 +1,16 @@
+<view class="card" bindtap="onTap" wx:if="{{bill}}">
+  <view class="card-top">
+    <view class="left">
+      <view class="type-tag {{bill.type === 'income' ? 'income' : 'expense'}}">{{typeLabel}}</view>
+      <view class="category">{{bill.categoryName}}</view>
+    </view>
+    <view class="amount {{bill.type === 'income' ? 'income' : 'expense'}}">{{amountDisplay}}</view>
+  </view>
+
+  <view class="card-bottom">
+    <view class="meta">{{dateStr}} · {{memberCount}}人均分</view>
+    <view class="note" wx:if="{{bill.note}}">{{bill.note}}</view>
+  </view>
+
+  <view class="hint">点击查看详情 →</view>
+</view>

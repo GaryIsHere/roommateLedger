@@ -233,6 +233,80 @@ exports.canEditParticipants = async (payload) => {
   };
 };
 
+exports.createFromAI = async (payload) => {
+  const { OPENID } = cloud.getWXContext();
+  const { type = 'expense', currency = 'CNY', categoryName, note, recordedAt } = payload;
+  const amountYuan = payload.amount;
+
+  if (!amountYuan || amountYuan <= 0 || amountYuan > 999999.99) throw { code: 5000, message: '金额无效，需在 0.01 ~ 999999.99 元之间' };
+  if (!['expense', 'income'].includes(type)) throw { code: 5000, message: '类型无效' };
+
+  const amount = Math.round(amountYuan * 100);
+
+  const userRes = await db.collection('users').where({ openid: OPENID }).limit(1).get();
+  if (!userRes.data.length) throw { code: 4001, message: '用户不存在，请先打开小程序完成初始化' };
+  const user = userRes.data[0];
+  if (!user.familyId) throw { code: 4001, message: '你还没有加入家庭，请先打开小程序创建或加入家庭' };
+  const familyId = user.familyId;
+
+  const [membersRes, categoryRes] = await Promise.all([
+    db.collection('members').where({ familyId }).get(),
+    categoryName
+      ? db.collection('categories').where({ familyId, name: categoryName, disabled: false }).limit(1).get()
+      : Promise.resolve({ data: [] })
+  ]);
+
+  const members = membersRes.data;
+  if (!members.length) throw { code: 5000, message: '家庭成员为空' };
+
+  const matchedCategory = categoryRes.data[0] || null;
+  const resolvedCategoryId = matchedCategory ? matchedCategory._id : null;
+  const resolvedCategoryName = matchedCategory ? matchedCategory.name : (categoryName || '未分类');
+
+  const perShare = Math.floor(amount / members.length);
+  const remainder = amount - perShare * members.length;
+  const participants = members.map((m, i) => ({
+    openid: m.openid,
+    nickName: m.nickName || '',
+    avatarUrl: m.avatarUrl || '',
+    share: perShare + (i === 0 ? remainder : 0)
+  }));
+
+  const recorder = members.find(m => m.openid === OPENID) || {};
+  const now = Date.now();
+
+  const bill = {
+    familyId,
+    type,
+    amount,
+    currency,
+    categoryId: resolvedCategoryId,
+    categoryName: resolvedCategoryName,
+    participants,
+    recorderOpenid: OPENID,
+    recorderNickName: recorder.nickName || '',
+    payerOpenid: OPENID,
+    payerNickName: recorder.nickName || '',
+    payerAvatarUrl: recorder.avatarUrl || '',
+    note: note || '',
+    recordedAt: recordedAt || now,
+    createdAt: now
+  };
+
+  const res = await db.collection('bills').add({ data: bill });
+
+  await writeEvent(familyId, 'bill_created', OPENID, {
+    billId: res._id,
+    recorderNickName: recorder.nickName || '',
+    amount,
+    currency,
+    categoryName: resolvedCategoryName,
+    type
+  });
+
+  return { ...bill, _id: res._id };
+};
+
 exports.list = async (payload) => {
   const { familyId, currency, startTime, endTime, page = 1, pageSize = 20 } = payload;
 

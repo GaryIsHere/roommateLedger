@@ -1,4 +1,21 @@
 {
+  "lazyCodeLoading": "requiredComponents",
+  "subPackages": [
+    {
+      "root": "skills",
+      "pages": [],
+      "independent": true
+    }
+  ],
+  "agent": {
+    "skills": [
+      {
+        "name": "bill",
+        "description": "记录家庭支出或收入账单，均分给所有成员",
+        "path": "skills/bill-skill"
+      }
+    ]
+  },
   "pages": [
     "pages/launch/launch",
     "pages/invite/invite",

@@ -1,5 +1,15 @@
 # imnotheonlyone 开发决策记录
 
+## 2026-06-15：接入微信小程序 AI（SKILL 框架）— 语音/文字记账
+
+- 微信 AI 框架本质是 MCP：小程序向微信内置 AI 暴露原子接口，AI 做 NL 解析，开发者只处理结构化参数
+- 新增 `skills/bill-skill/` 分包（需在 `app.json` 里声明 subpackage + lazyCodeLoading）
+- 原子接口 `createBill`：接受 amount（元）、type、currency、categoryName、note、recordedAt
+- 新增后端 action `bill.createFromAI`：自动从 OPENID 查 familyId 和成员列表，不依赖前端传参（原子接口的 JS 上下文独立，无法访问 globalData）
+- 分担人 v1 固定为家庭全体成员均分，不支持指定部分成员
+- 分类按名称精确匹配已有分类，匹配不到则归为「未分类」
+- bill-card 原子组件通过 `wx.modelContext.getContext()` 读取 structuredContent，点击跳转 bill-detail
+
 ## 2026-05-25：账单新增 payerOpenid / payerNickName / payerAvatarUrl 字段
 
 - 原模型隐式假设记账人 = 付款人；新增三个可选字段允许指定实际付款/收款人
