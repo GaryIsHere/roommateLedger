@@ -2,9 +2,9 @@
   <view class="keyboard__overlay" bindtap="onOverlayTap"></view>
   <view class="keyboard__panel">
     <view class="keyboard__row">
-      <view class="keyboard__key" bindtap="onKey" data-key="7">7</view>
-      <view class="keyboard__key" bindtap="onKey" data-key="8">8</view>
-      <view class="keyboard__key" bindtap="onKey" data-key="9">9</view>
+      <view class="keyboard__key" bindtap="onKey" data-key="1">1</view>
+      <view class="keyboard__key" bindtap="onKey" data-key="2">2</view>
+      <view class="keyboard__key" bindtap="onKey" data-key="3">3</view>
     </view>
     <view class="keyboard__row">
       <view class="keyboard__key" bindtap="onKey" data-key="4">4</view>
@@ -12,9 +12,9 @@
       <view class="keyboard__key" bindtap="onKey" data-key="6">6</view>
     </view>
     <view class="keyboard__row">
-      <view class="keyboard__key" bindtap="onKey" data-key="1">1</view>
-      <view class="keyboard__key" bindtap="onKey" data-key="2">2</view>
-      <view class="keyboard__key" bindtap="onKey" data-key="3">3</view>
+      <view class="keyboard__key" bindtap="onKey" data-key="7">7</view>
+      <view class="keyboard__key" bindtap="onKey" data-key="8">8</view>
+      <view class="keyboard__key" bindtap="onKey" data-key="9">9</view>
     </view>
     <view class="keyboard__row">
       <view class="keyboard__key keyboard__key--dot" bindtap="onKey" data-key=".">.</view>
